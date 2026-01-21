@@ -1,6 +1,6 @@
 import sqlite3
 import pandas as pd
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import TfidfVectorizer, ENGLISH_STOP_WORDS
 from collections import Counter
 import numpy as np
 from pathlib import Path
@@ -9,6 +9,34 @@ DATE_TIME_COLUMN = "dt_published"
 METHODS = ["tfidf", "keyword"]
 DB_PATH = Path("data") / "data.db"
 TABLE_NAME = "posts"
+
+CUSTOM_STOPWORDS = list(
+    set(ENGLISH_STOP_WORDS).union(
+        {
+            "easy",
+            "reading",
+            "mobile",
+            "computer",
+            "device",
+            "post",
+            "city",
+            "news",
+            "breaking",
+            "uncensored",
+            "n12chat",
+            "net",
+            "shtml",
+            "forum",
+            "scoops1",
+            "rotter",
+            "share",
+            "whatsapp",
+            "The focus - to join >> https://chat.whatsapp.com/FEWfaoyUrrEI1raH7dvSeb On Telegram: https://t.me/hamoked_il For publication: https://wa.me/972587170019",
+            
+
+        }
+    )
+)
 
 
 def load_csv_to_sqlite(
@@ -69,7 +97,7 @@ def identify_trends_tfidf(sep_docs: list, dec_docs: list, top_n: int = 50):
     """Identify trends using TF-IDF vectorization."""
     vectorizer = TfidfVectorizer(
         max_features=5000,
-        stop_words="english",
+        stop_words=CUSTOM_STOPWORDS,
         ngram_range=(1, 3),
     )
 
@@ -171,8 +199,8 @@ def analyze_trends(csv_path: Path, db_path: Path, method: str):
     print("\n=== TRENDS: High in December, Low in September ===")
     print(results2.to_string(index=False))
 
-    results.to_csv("trends_sep_high.csv", index=False)
-    results2.to_csv("trends_dec_high.csv", index=False)
+    results.to_csv(Path("output") / "trends_sep_high.csv", index=False)
+    results2.to_csv(Path("output") / "trends_dec_high.csv", index=False)
 
     return results, results2
 

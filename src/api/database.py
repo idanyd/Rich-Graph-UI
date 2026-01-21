@@ -1,6 +1,6 @@
 import sqlite3
 from contextlib import contextmanager
-from csv_to_sqlite_trends import DB_PATH
+from src.csv_to_sqlite_trends import DB_PATH
 
 
 @contextmanager

@@ -1,5 +1,5 @@
 import asyncio
-from csv_to_sqlite_trends import extract_month_data, identify_trends_tfidf
+from src.csv_to_sqlite_trends import extract_month_data, identify_trends_tfidf
 
 
 async def get_trends(
