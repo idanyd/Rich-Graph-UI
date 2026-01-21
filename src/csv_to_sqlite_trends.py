@@ -4,8 +4,15 @@ from pathlib import Path
 from methods import TrendIdentifier, TfidfMethod, KeywordMethod
 
 DATE_TIME_COLUMN = "dt_published"
-DB_PATH = Path("data") / "data.db"
+PROJECT_ROOT = Path(__file__).parent.parent
+DB_PATH = PROJECT_ROOT / ("data") / "data.db"
+OUTPUT_DIR = PROJECT_ROOT / "output"
 TABLE_NAME = "posts"
+
+METHODS = {
+    "tfidf": TfidfMethod,
+    "keyword": KeywordMethod,
+}
 
 
 def load_csv_to_sqlite(
@@ -34,6 +41,7 @@ def load_csv_to_sqlite(
 
 def parse_month(date_str: str) -> int:
     from datetime import datetime
+
     return datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S").month
 
 
@@ -97,16 +105,11 @@ def analyze_trends(csv_path: Path, db_path: Path, identifier: TrendIdentifier):
     print("\n=== TRENDS: High in December, Low in September ===")
     print(results2.to_string(index=False))
 
-    results.to_csv(Path("output") / "trends_sep_high.csv", index=False)
-    results2.to_csv(Path("output") / "trends_dec_high.csv", index=False)
+    results.to_csv(OUTPUT_DIR / "trends_sep_high.csv", index=False)
+    results2.to_csv(OUTPUT_DIR / "trends_dec_high.csv", index=False)
 
     return results, results2
 
-
-METHODS = {
-    "tfidf": TfidfMethod,
-    "keyword": KeywordMethod,
-}
 
 if __name__ == "__main__":
     import argparse
@@ -114,14 +117,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Load CSV into SQLite and identify trends between September and December"
     )
-    parser.add_argument("--csv_path", default=None, help="Path to the CSV file")
     parser.add_argument(
-        "--method",
+        "--csv_path", default=None, help="Path to the CSV file"
+    )
+    parser.add_argument(
+        "method",
         choices=list(METHODS.keys()),
-        default="tfidf",
         help="Method for trend analysis",
     )
-    parser.add_argument("--db-path", default=DB_PATH, help="Path to SQLite database")
+    parser.add_argument(
+        "--db-path", default=DB_PATH, help="Path to SQLite database"
+    )
 
     args = parser.parse_args()
     identifier = METHODS[args.method]()
