@@ -7,7 +7,7 @@ from pathlib import Path
 
 DATE_TIME_COLUMN = "dt_published"
 METHODS = ["tfidf", "keyword"]
-
+DB_PATH = Path("data") / "data.db"
 TABLE_NAME = "posts"
 
 
@@ -195,7 +195,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--db-path",
-        default=Path("data") / "data.db",
+        default=DB_PATH,
         help="Path to SQLite database",
     )
 
