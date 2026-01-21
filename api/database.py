@@ -1,7 +1,7 @@
 import sqlite3
 from contextlib import contextmanager
+from csv_to_sqlite_trends import DB_PATH
 
-DB_PATH = "data.db"
 
 @contextmanager
 def get_db():
