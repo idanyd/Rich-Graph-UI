@@ -58,7 +58,6 @@ def extract_month_data(db_path: str, table_name: str):
     conn.close()
 
     df["month"] = df[DATE_TIME_COLUMN].apply(parse_month)
-    # df = df[df['month'].isin([9, 12])]
 
     sep_data = df[df["month"] == 9]["translated_content"].tolist()
     dec_data = df[df["month"] == 12]["translated_content"].tolist()
@@ -71,7 +70,7 @@ def identify_trends_tfidf(sep_docs: list, dec_docs: list, top_n: int = 50):
     vectorizer = TfidfVectorizer(
         max_features=5000,
         stop_words="english",
-        ngram_range=(1, 5),
+        ngram_range=(1, 3),
     )
 
     tfidf_matrix = vectorizer.fit_transform(sep_docs + dec_docs)
