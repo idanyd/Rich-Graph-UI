@@ -1,0 +1,26 @@
+You have a link to a csv with about 700k rows of public telegram posts. Every row contains the following columns: id,dt_published,translated_content,channel_name,channel_id
+id - row id
+dt_published - date the post was published
+translated_content - translation of original post to English
+channel_name - telegram channel name
+channel_id - telegram channel id
+
+Load the file into an in-memory db (eg sqlite). You can copy it locally if you prefer.
+Your goal is to build a small infographic site that identifies key trends in the data. A trend is defined as a subject that was talked about a lot (or a little) in September, but is talked about less in December. Finding trends local to specific channels is a bonus, but secondary to the higher level capture. 
+
+
+You may use any tool you think is useful and advances your solution (file system, queues, servers etc). Keep in mind that there are no bonus points for integrating more components than necessary. 
+Please use Python for the backend and typescript/javascript for frontend unless there is an exceptionally good reason not to. 
+Evaluation Criteria:
+A working site accessible locally or hosted
+Scalability of solution - would it work for 10M rows? 100M? Would it work with other data sources (eg Facebook posts)? Would it work for other types of infographics?
+It is not expected that you build a solution that scales as is, but we would like to see a rationalization of where you expect things would need to change for the solution to scale effectively. Any rationalization can be put in github as a readme or inline comments.
+Code design: how modular and decoupled is it? Does it employ good software design practices?
+Visual appeal
+
+Feel free to use any llm coding agent of your choosing as well as any other llm generation tools (loveable, replit, etc). It is also perfectly fine to use none at all. 
+Do not invest more than 5 hours on the task. 
+We expect certain areas to be challenging to build properly in the timespan, this is by design. When/if you encounter them, remember the evaluation criteria and document the tradeoffs you made.
+When done send us the github link and either a video of you exercising the site or a link to access. 
+
+Thank you!
