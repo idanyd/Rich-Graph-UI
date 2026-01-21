@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   ResponsiveContainer,
   Legend,
+  Tooltip,
 } from "recharts";
 import {
   Card,
@@ -16,11 +17,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
 import { TrendingUp, Search, BarChart3, Calendar, RefreshCw } from "lucide-react";
 import { Suspense, useState } from "react";
 import Loading from "./loading";
@@ -83,10 +79,7 @@ export default function TrendAnalysisDashboard() {
       });
   };
 
-  const totalSeptember = keywordData.reduce(
-    (sum, item) => sum + item.september,
-    0,
-  );
+  const totalSeptember = keywordData.reduce((sum, item) => sum + item.september, 0);
   const totalDecember = keywordData.reduce((sum, item) => sum + item.december, 0);
   const growthRate = totalSeptember > 0 
     ? (((totalDecember - totalSeptember) / totalSeptember) * 100).toFixed(1)
@@ -126,52 +119,34 @@ export default function TrendAnalysisDashboard() {
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Total Sept Volume
-                </CardTitle>
+                <CardTitle className="text-sm font-medium">Total Sept Volume</CardTitle>
                 <Calendar className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {totalSeptember.toLocaleString()}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Across all keywords
-                </p>
+                <div className="text-2xl font-bold">{totalSeptember.toLocaleString()}</div>
+                <p className="text-xs text-muted-foreground mt-1">Across all keywords</p>
               </CardContent>
             </Card>
 
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Total Dec Volume
-                </CardTitle>
+                <CardTitle className="text-sm font-medium">Total Dec Volume</CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {totalDecember.toLocaleString()}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Across all keywords
-                </p>
+                <div className="text-2xl font-bold">{totalDecember.toLocaleString()}</div>
+                <p className="text-xs text-muted-foreground mt-1">Across all keywords</p>
               </CardContent>
             </Card>
 
             <Card className="border-border/50 shadow-sm bg-primary/5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Growth Rate
-                </CardTitle>
+                <CardTitle className="text-sm font-medium">Growth Rate</CardTitle>
                 <TrendingUp className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-primary">
-                  +{growthRate}%
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  September to December
-                </p>
+                <div className="text-2xl font-bold text-primary">+{growthRate}%</div>
+                <p className="text-xs text-muted-foreground mt-1">September to December</p>
               </CardContent>
             </Card>
           </div>
@@ -180,92 +155,40 @@ export default function TrendAnalysisDashboard() {
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <CardTitle className="text-2xl">
-                    Keyword Volume Comparison
-                  </CardTitle>
+                  <CardTitle className="text-2xl">Keyword Volume Comparison</CardTitle>
                   <CardDescription>
-                    Search volume trends across key terms (September vs December
-                    2024)
+                    Search volume trends across key terms (September vs December 2024)
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
                   <Search className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">
-                    {keywordData.length} Keywords
-                  </span>
+                  <span className="text-sm font-medium">{keywordData.length} Keywords</span>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
-              <ChartContainer
-                config={{
-                  september: {
-                    label: "September",
-                    color: "hsl(var(--chart-1))",
-                  },
-                  december: {
-                    label: "December",
-                    color: "hsl(var(--chart-2))",
-                  },
-                }}
-                className="h-[500px] w-full"
-              >
+              <div className="h-[500px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={keywordData}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="hsl(var(--border))"
-                      opacity={0.3}
-                    />
+                  <BarChart data={keywordData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" opacity={0.3} />
                     <XAxis
                       dataKey="keyword"
                       angle={-45}
                       textAnchor="end"
                       height={100}
-                      tick={{
-                        fill: "hsl(var(--muted-foreground))",
-                        fontSize: 12,
-                      }}
+                      tick={{ fill: "#6b7280", fontSize: 12 }}
                     />
                     <YAxis
-                      tick={{
-                        fill: "hsl(var(--muted-foreground))",
-                        fontSize: 12,
-                      }}
+                      tick={{ fill: "#6b7280", fontSize: 12 }}
                       tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
                     />
-                    <ChartTooltip
-                      content={<ChartTooltipContent indicator="dot" />}
-                      cursor={{ fill: "hsl(var(--muted))", opacity: 0.2 }}
-                    />
-                    <Legend
-                      wrapperStyle={{
-                        paddingTop: "20px",
-                      }}
-                      formatter={(value) => {
-                        if (value === "september") return "September";
-                        if (value === "december") return "December";
-                        return value;
-                      }}
-                    />
-                    <Bar
-                      dataKey="september"
-                      fill="var(--color-september)"
-                      radius={[8, 8, 0, 0]}
-                      name="September"
-                    />
-                    <Bar
-                      dataKey="december"
-                      fill="var(--color-december)"
-                      radius={[8, 8, 0, 0]}
-                      name="December"
-                    />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ paddingTop: "20px" }} />
+                    <Bar dataKey="september" fill="#3b82f6" radius={[8, 8, 0, 0]} name="September" />
+                    <Bar dataKey="december" fill="#22c55e" radius={[8, 8, 0, 0]} name="December" />
                   </BarChart>
                 </ResponsiveContainer>
-              </ChartContainer>
+              </div>
             </CardContent>
           </Card>
 
@@ -278,23 +201,18 @@ export default function TrendAnalysisDashboard() {
                 {keywordData
                   .map((item) => ({
                     ...item,
-                    growth:
-                      item.september > 0 
-                        ? ((item.december - item.september) / item.september) * 100
-                        : 0,
+                    growth: item.september > 0 
+                      ? ((item.december - item.september) / item.september) * 100
+                      : 0,
                   }))
                   .sort((a, b) => b.growth - a.growth)
                   .slice(0, 3)
                   .map((item) => (
-                    <div
-                      key={item.keyword}
-                      className="flex items-center justify-between"
-                    >
+                    <div key={item.keyword} className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <p className="text-sm font-medium">{item.keyword}</p>
                         <p className="text-xs text-muted-foreground">
-                          {item.september.toLocaleString()} →{" "}
-                          {item.december.toLocaleString()}
+                          {item.september.toLocaleString()} → {item.december.toLocaleString()}
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
@@ -321,9 +239,7 @@ export default function TrendAnalysisDashboard() {
                     <div key={item.keyword} className="space-y-1.5">
                       <div className="flex items-center justify-between text-sm">
                         <span className="font-medium">{item.keyword}</span>
-                        <span className="text-muted-foreground">
-                          {percentage}%
-                        </span>
+                        <span className="text-muted-foreground">{percentage}%</span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div

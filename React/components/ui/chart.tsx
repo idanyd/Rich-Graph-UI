@@ -25,9 +25,14 @@ const ChartContainer = React.forwardRef<
     config: ChartConfig
   }
 >(({ config, children, className, ...props }, ref) => {
+  const cssVars = Object.entries(config).reduce((acc, [key, value]) => {
+    acc[`--color-${key}`] = value.color
+    return acc
+  }, {} as Record<string, string>)
+
   return (
     <ChartContext.Provider value={config}>
-      <div ref={ref} className={className} {...props}>
+      <div ref={ref} className={className} style={cssVars} {...props}>
         {children}
       </div>
     </ChartContext.Provider>
