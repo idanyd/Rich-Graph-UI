@@ -5,6 +5,7 @@ from api.database import DB_PATH
 
 router = APIRouter()
 
+
 @router.get("/trends", response_model=TrendsResponse)
 async def trends():
     sep_trends, dec_trends = await get_trends(db_path=DB_PATH, top_n=10)
