@@ -1,6 +1,7 @@
 from collections import Counter
 from typing import List, Set, Tuple
 import re
+from aho_corasick import AhoCorasick
 
 
 class TextSanitiser:
@@ -25,29 +26,41 @@ class TextSanitiser:
         self.min_occurrences = min_occurrences
         self.similarity_threshold = similarity_threshold
         self.known_footers: Set[str] = set()
+        self.aho_corasick: AhoCorasick = None
 
-    def _extract_candidate_footers(self, text: str) -> List[str]:
+    def _extract_candidate_footers(self, text: str) -> Set[str]:
         """Extract potential footer strings from end of text."""
-        candidates = []
+        candidates = set()
         lines = text.strip().split("\n")
 
         # Check last 1-5 lines as potential footers
         for i in range(1, min(6, len(lines) + 1)):
             footer_candidate = "\n".join(lines[-i:]).strip()
             if len(footer_candidate) >= self.min_length:
-                candidates.append(footer_candidate)
+                candidates.add(footer_candidate)
 
         # Also check for long single-line patterns at the end
         if len(lines) > 0:
             last_line = lines[-1].strip()
             if len(last_line) >= self.min_length:
-                candidates.append(last_line)
+                candidates.add(last_line)
 
         return candidates
 
     def _normalize_text(self, text: str) -> str:
         """Normalize text for comparison (remove extra whitespace, lowercase)."""
         text = re.sub(r"\s+", " ", text.lower().strip())
+        return text
+
+    def _remove_quotes(self, text: str) -> str:
+        """Remove opening and closing quotation marks from text."""
+        text = text.strip()
+        # Remove leading quotes
+        while text and text[0] == '"':
+            text = text[1:].lstrip()
+        # Remove trailing quotes
+        while text and text[-1] == '"':
+            text = text[:-1].rstrip()
         return text
 
     def learn_footers(self, texts: List[str]) -> None:
@@ -69,31 +82,45 @@ class TextSanitiser:
             if count >= self.min_occurrences:
                 self.known_footers.add(footer)
 
+        # Build Aho-Corasick automaton for efficient matching
+        self.aho_corasick = AhoCorasick()
+        for footer in self.known_footers:
+            self.aho_corasick.add_pattern(footer)
+        self.aho_corasick.build_failure_links()
+
         print(f"Learned {len(self.known_footers)} footer patterns")
 
     def sanitise(self, text: str) -> str:
         """
-        Remove known footers from text.
+        Remove known footers and opening/closing quotes from text.
+        Uses Aho-Corasick algorithm for efficient footer matching.
         Returns cleaned text.
         """
-        if not text or not self.known_footers:
+        if not text:
             return text
 
-        # Check if text ends with any known footer
-        for footer in self.known_footers:
-            # Try to find footer at end of text
-            normalized_text = self._normalize_text(text)
+        # Remove opening and closing quotes
+        text = self._remove_quotes(text)
 
-            if normalized_text.endswith(footer):
-                # Find the original (non-normalized) footer position
-                # Work backwards to preserve original formatting
-                lines = text.split("\n")
-                for i in range(1, min(len(lines) + 1, 10)):
-                    potential_footer = "\n".join(lines[-i:])
-                    if self._normalize_text(potential_footer) == footer:
-                        # Remove this footer
-                        cleaned = "\n".join(lines[:-i]).strip()
-                        return cleaned
+        if not self.known_footers or not self.aho_corasick:
+            return text
+
+        # Normalize text for footer matching
+        normalized_text = self._normalize_text(text)
+
+        # Use Aho-Corasick to find suffix footer match
+        match = self.aho_corasick.find_suffix_match(normalized_text)
+
+        if match:
+            # Find the corresponding original (non-normalized) footer position
+            # Work backwards to preserve original formatting
+            lines = text.split("\n")
+            for i in range(1, min(len(lines) + 1, 10)):
+                potential_footer = "\n".join(lines[-i:])
+                if self._normalize_text(potential_footer) == match:
+                    # Remove this footer
+                    cleaned = "\n".join(lines[:-i]).strip()
+                    return cleaned
 
         return text
 
