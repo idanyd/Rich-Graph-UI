@@ -27,7 +27,7 @@ import {
   Calendar,
   RefreshCw,
 } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Loading from "./loading";
 
 interface Trend {
@@ -95,7 +95,7 @@ export default function TrendAnalysisDashboard() {
   const [dataSource, setDataSource] = useState<"static" | "api">("static");
   const [topN, setTopN] = useState(10);
   const [analyzingTrends, setAnalyzingTrends] = useState(false);
-  const [selectedDirection, setselectedDirection] = useState("Downwards"); // September
+  const [selectedDirection, setselectedDirection] = useState("Downwards");
   const [postCounts, setPostCounts] = useState({
     september: 0,
     october: 0,
@@ -107,15 +107,46 @@ export default function TrendAnalysisDashboard() {
     key: "term" | "september" | "december" | "growth";
     direction: "asc" | "desc";
   } | null>(null);
+  const [hasTrends, setHasTrends] = useState(false);
+  const [showAnalyzeConfirmation, setShowAnalyzeConfirmation] = useState(false);
+  const [showProgressModal, setShowProgressModal] = useState(false);
+  const [maxTrendsInput, setMaxTrendsInput] = useState(50);
 
   const months = [
-    { value: 9, label: "Downwards" },
-    { value: 12, label: "Upwards" },
+    { value: "Downwards", label: "Downwards" },
+    { value: "Upwards", label: "Upwards" },
   ];
 
-  const getMonthName = (month: number) => {
-    return months.find((m) => m.value === month)?.label || "Unknown";
+  const getMonthName = (direction: string) => {
+    return direction;
   };
+
+  // Check if trends exist on mount
+  useEffect(() => {
+    const checkTrends = async () => {
+      try {
+        const response = await fetch("http://localhost:8000/api/check-trends");
+        if (response.ok) {
+          const data = await response.json();
+          setHasTrends(data.exists);
+          // If trends exist, fetch them automatically
+          if (data.exists) {
+            fetchTrends();
+          }
+        }
+      } catch (err) {
+        console.error("Failed to check trends:", err);
+      }
+    };
+    checkTrends();
+  }, []);
+
+  // Auto-update when direction or topN changes (only if trends exist)
+  useEffect(() => {
+    if (hasTrends && dataSource === "api") {
+      fetchTrends();
+    }
+  }, [selectedDirection, topN]);
 
   const handleSort = (key: "term" | "september" | "december" | "growth") => {
     setSortConfig((prevConfig) => ({
@@ -171,19 +202,25 @@ export default function TrendAnalysisDashboard() {
   };
 
   const analyzeTrends = async () => {
+    setShowAnalyzeConfirmation(false);
+    setShowProgressModal(true);
     setAnalyzingTrends(true);
     setError(null);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/analyze?num_trends=${topN}&direction=${selectedDirection}`,
+        `http://localhost:8000/api/analyze?num_trends=${maxTrendsInput}&direction=${selectedDirection}`,
         { method: "POST" },
       );
       if (!response.ok) throw new Error("Failed to analyze trends");
-      // Analysis completed successfully, no data display needed
+      // Analysis completed, update trends state and fetch data
+      setHasTrends(true);
+      setTopN(Math.min(topN, maxTrendsInput));
+      await fetchTrends();
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
       setAnalyzingTrends(false);
+      setShowProgressModal(false);
     }
   };
 
@@ -239,7 +276,7 @@ export default function TrendAnalysisDashboard() {
     <Suspense fallback={<Loading />}>
       <div className="min-h-screen bg-background p-4 md:p-8">
         <div className="mx-auto max-w-7xl space-y-8">
-          <div className="flex items-center justify-between">
+          <div className="space-y-4">
             <div className="space-y-2">
               <h1 className="text-4xl font-bold tracking-tight text-balance">
                 Trend Analysis Dashboard
@@ -250,68 +287,146 @@ export default function TrendAnalysisDashboard() {
                 {dataSource === "api" && " (Live Data)"}
               </p>
             </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-2">
-                <label htmlFor="month" className="text-sm font-medium">
-                  Direction:
-                </label>
-                <select
-                  id="month"
-                  value={selectedDirection}
-                  onChange={(e) =>
-                    setselectedDirection(parseInt(e.target.value))
-                  }
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+
+            {/* Interactive controls moved below subtitle */}
+            {!hasTrends ? (
+              <div className="rounded-lg border border-yellow-500 bg-yellow-50 p-4 text-yellow-800 flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-semibold mb-2">No trends available</p>
+                  <p className="text-sm">
+                    Please click &quot;Analyze Trends&quot; to identify trends in the database.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowAnalyzeConfirmation(true)}
+                  disabled={analyzingTrends}
+                  className="flex items-center gap-2 rounded-lg bg-yellow-600 px-4 py-2 text-white hover:bg-yellow-700 disabled:opacity-50 whitespace-nowrap"
                 >
-                  {months.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+                  <RefreshCw
+                    className={`h-4 w-4 ${analyzingTrends ? "animate-spin" : ""}`}
+                  />
+                  Analyze Trends
+                </button>
               </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="topN" className="text-sm font-medium">
-                  Number of Trends:
-                </label>
-                <input
-                  id="topN"
-                  type="number"
-                  min="1"
-                  max={keywordData.length}
-                  value={topN}
-                  onChange={(e) =>
-                    setTopN(Math.max(1, parseInt(e.target.value) || 10))
-                  }
-                  className="w-16 rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                />
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="direction" className="text-sm font-medium">
+                      Direction:
+                    </label>
+                    <select
+                      id="direction"
+                      value={selectedDirection}
+                      onChange={(e) => setselectedDirection(e.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                    >
+                      {months.map((m) => (
+                        <option key={m.value} value={m.value}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="topN" className="text-sm font-medium">
+                      Number of Trends:
+                    </label>
+                    <input
+                      id="topN"
+                      type="number"
+                      min="1"
+                      max={keywordData.length}
+                      value={topN}
+                      onChange={(e) =>
+                        setTopN(Math.max(1, parseInt(e.target.value) || 10))
+                      }
+                      className="w-16 rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                    />
+                  </div>
+                  <button
+                    onClick={fetchTrends}
+                    disabled={loading || analyzingTrends}
+                    className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-secondary-foreground hover:bg-secondary/90 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                    />
+                    {loading ? "Fetching..." : "Refresh Trends"}
+                  </button>
+                </div>
+                <button
+                  onClick={() => setShowAnalyzeConfirmation(true)}
+                  disabled={analyzingTrends || loading}
+                  className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap ml-auto"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${analyzingTrends ? "animate-spin" : ""}`}
+                  />
+                  Re-Analyze Trends
+                </button>
               </div>
-              <button
-                onClick={analyzeTrends}
-                disabled={analyzingTrends || loading}
-                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${analyzingTrends ? "animate-spin" : ""}`}
-                />
-                {analyzingTrends ? "Analyzing..." : "Analyze Trends"}
-              </button>
-              <button
-                onClick={fetchTrends}
-                disabled={loading || analyzingTrends}
-                className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-secondary-foreground hover:bg-secondary/90 disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-                />
-                {loading ? "Fetching..." : "Get Trends"}
-              </button>
-            </div>
+            )}
           </div>
 
           {error && (
             <div className="rounded-lg border border-red-500 bg-red-50 p-4 text-red-700">
               Error: {error}
+            </div>
+          )}
+
+          {/* Confirmation Dialog */}
+          {showAnalyzeConfirmation && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+              <div className="bg-white rounded-lg shadow-xl p-6 max-w-md mx-4">
+                <h2 className="text-xl font-bold mb-4">Analyze Trends</h2>
+                <div className="mb-4">
+                  <label htmlFor="maxTrends" className="block text-sm font-medium mb-2 text-gray-700">
+                    Maximum number of trends to discover:
+                  </label>
+                  <input
+                    id="maxTrends"
+                    type="number"
+                    min="1"
+                    max="1000"
+                    value={maxTrendsInput}
+                    onChange={(e) => setMaxTrendsInput(Math.max(1, parseInt(e.target.value) || 50))}
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <p className="text-sm text-yellow-600 mb-4 bg-yellow-50 p-3 rounded border border-yellow-200">
+                  ⚠️ Warning: This process may take several minutes to complete.
+                </p>
+                <div className="flex gap-3 justify-end">
+                  <button
+                    onClick={() => setShowAnalyzeConfirmation(false)}
+                    className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={analyzeTrends}
+                    className="px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary/90"
+                  >
+                    Start Analysis
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Progress Modal */}
+          {showProgressModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+              <div className="bg-white rounded-lg shadow-xl p-6 max-w-md mx-4">
+                <h2 className="text-xl font-bold mb-3">Analyzing Trends</h2>
+                <p className="text-gray-600 mb-4">
+                  Please wait while we analyze the database and identify trends...
+                </p>
+                <div className="flex items-center justify-center">
+                  <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              </div>
             </div>
           )}
 
@@ -446,6 +561,83 @@ export default function TrendAnalysisDashboard() {
             </Card>
           </div>
 
+          <Card className="border-border/50 shadow-sm">
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <CardTitle className="text-2xl">
+                    Keyword Volume Comparison
+                  </CardTitle>
+                  <CardDescription>
+                    Search volume trends across key terms (
+                    {getMonthName(selectedDirection)} 2025)
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">
+                    {keywordData.length} Keywords
+                  </span>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[500px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={keywordData}
+                    margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#e5e7eb"
+                      opacity={0.3}
+                    />
+                    <XAxis
+                      dataKey="keyword"
+                      angle={-45}
+                      textAnchor="end"
+                      height={100}
+                      tick={{ fill: "#6b7280", fontSize: 12 }}
+                    />
+                    <YAxis
+                      type="number"
+                      width={60}
+                      tick={{ fill: "#6b7280", fontSize: 12 }}
+                      tickFormatter={(value) => value.toLocaleString()}
+                    />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ paddingTop: "20px" }} />
+                    <Bar
+                      dataKey="september"
+                      fill="#3b82f6"
+                      radius={[8, 8, 0, 0]}
+                      name="September"
+                    />
+                    <Bar
+                      dataKey="october"
+                      fill="#f59e0b"
+                      radius={[8, 8, 0, 0]}
+                      name="October"
+                    />
+                    <Bar
+                      dataKey="november"
+                      fill="#ec4899"
+                      radius={[8, 8, 0, 0]}
+                      name="November"
+                    />
+                    <Bar
+                      dataKey="december"
+                      fill="#22c55e"
+                      radius={[8, 8, 0, 0]}
+                      name="December"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="border-border/50 shadow-sm md:col-span-2">
               <CardHeader>
@@ -543,83 +735,6 @@ export default function TrendAnalysisDashboard() {
               </CardContent>
             </Card>
           </div>
-
-          <Card className="border-border/50 shadow-sm">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <CardTitle className="text-2xl">
-                    Keyword Volume Comparison
-                  </CardTitle>
-                  <CardDescription>
-                    Search volume trends across key terms (
-                    {getMonthName(selectedDirection)} 2025)
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
-                  <Search className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">
-                    {keywordData.length} Keywords
-                  </span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[500px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={keywordData}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="#e5e7eb"
-                      opacity={0.3}
-                    />
-                    <XAxis
-                      dataKey="keyword"
-                      angle={-45}
-                      textAnchor="end"
-                      height={100}
-                      tick={{ fill: "#6b7280", fontSize: 12 }}
-                    />
-                    <YAxis
-                      type="number"
-                      width={60}
-                      tick={{ fill: "#6b7280", fontSize: 12 }}
-                      tickFormatter={(value) => value.toLocaleString()}
-                    />
-                    <Tooltip />
-                    <Legend wrapperStyle={{ paddingTop: "20px" }} />
-                    <Bar
-                      dataKey="september"
-                      fill="#3b82f6"
-                      radius={[8, 8, 0, 0]}
-                      name="September"
-                    />
-                    <Bar
-                      dataKey="october"
-                      fill="#f59e0b"
-                      radius={[8, 8, 0, 0]}
-                      name="October"
-                    />
-                    <Bar
-                      dataKey="november"
-                      fill="#ec4899"
-                      radius={[8, 8, 0, 0]}
-                      name="November"
-                    />
-                    <Bar
-                      dataKey="december"
-                      fill="#22c55e"
-                      radius={[8, 8, 0, 0]}
-                      name="December"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </Suspense>

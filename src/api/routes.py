@@ -4,6 +4,7 @@ from src.api.services import (
     analyze_trends_service,
     get_trends_from_db,
     get_post_counts,
+    check_trends_exist,
 )
 from src.api.database import DB_PATH
 
@@ -33,3 +34,10 @@ async def get_post_counts_endpoint():
     """Get the count of posts for each month."""
     counts = await get_post_counts(db_path=DB_PATH)
     return counts
+
+
+@router.get("/check-trends")
+async def check_trends_endpoint():
+    """Check if trends exist in the database."""
+    result = await check_trends_exist(db_path=DB_PATH)
+    return result

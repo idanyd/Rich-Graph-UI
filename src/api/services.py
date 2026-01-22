@@ -161,3 +161,20 @@ async def get_post_counts(db_path: str) -> dict:
         return counts
 
     return await loop.run_in_executor(None, fetch_counts)
+
+
+async def check_trends_exist(db_path: str) -> dict:
+    """Check if trends exist in the database."""
+    loop = asyncio.get_event_loop()
+
+    def check_db():
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT COUNT(*) FROM trends")
+        count = cursor.fetchone()[0]
+        
+        conn.close()
+        return {"exists": count > 0, "count": count}
+
+    return await loop.run_in_executor(None, check_db)
