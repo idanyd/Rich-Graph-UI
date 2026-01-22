@@ -103,6 +103,112 @@ def extract_month_data(db_path: str, table_name: str):
     return sep_data, oct_data, nov_data, dec_data
 
 
+def save_trends_to_db(
+    db_path: str, sep_results: pd.DataFrame, dec_results: pd.DataFrame
+) -> None:
+    """Save trend analysis results to the database."""
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+
+    # Create trends table if it doesn't exist
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS trends (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            term TEXT NOT NULL UNIQUE,
+            sep_score REAL,
+            oct_score REAL,
+            nov_score REAL,
+            dec_score REAL,
+            sep_dec_diff REAL,
+            trend_type TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """
+    )
+
+    # Clear existing trends
+    cursor.execute("DELETE FROM trends")
+
+    # Insert September-high trends
+    for _, row in sep_results.iterrows():
+        try:
+            cursor.execute(
+                """
+                INSERT INTO trends (term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff, trend_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+                (
+                    row["Term"],
+                    float(row["Sep_Score"]),
+                    float(row["Oct_Score"]),
+                    float(row["Nov_Score"]),
+                    float(row["Dec_Score"]),
+                    float(row["Sep_Dec_Diff"]),
+                    "september_high",
+                ),
+            )
+        except sqlite3.IntegrityError:
+            # Update existing trend
+            cursor.execute(
+                """
+                UPDATE trends
+                SET sep_score = ?, oct_score = ?, nov_score = ?, dec_score = ?, sep_dec_diff = ?, trend_type = ?
+                WHERE term = ?
+            """,
+                (
+                    float(row["Sep_Score"]),
+                    float(row["Oct_Score"]),
+                    float(row["Nov_Score"]),
+                    float(row["Dec_Score"]),
+                    float(row["Sep_Dec_Diff"]),
+                    "september_high",
+                    row["Term"],
+                ),
+            )
+
+    # Insert December-high trends
+    for _, row in dec_results.iterrows():
+        try:
+            cursor.execute(
+                """
+                INSERT INTO trends (term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff, trend_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+                (
+                    row["Term"],
+                    float(row["Sep_Score"]),
+                    float(row["Oct_Score"]),
+                    float(row["Nov_Score"]),
+                    float(row["Dec_Score"]),
+                    float(row["Sep_Dec_Diff"]),
+                    "december_high",
+                ),
+            )
+        except sqlite3.IntegrityError:
+            # Update existing trend
+            cursor.execute(
+                """
+                UPDATE trends
+                SET sep_score = ?, oct_score = ?, nov_score = ?, dec_score = ?, sep_dec_diff = ?, trend_type = ?
+                WHERE term = ?
+            """,
+                (
+                    float(row["Sep_Score"]),
+                    float(row["Oct_Score"]),
+                    float(row["Nov_Score"]),
+                    float(row["Dec_Score"]),
+                    float(row["Sep_Dec_Diff"]),
+                    "december_high",
+                    row["Term"],
+                ),
+            )
+
+    conn.commit()
+    conn.close()
+    print(f"Trends saved to database: {db_path}")
+
+
 def analyze_trends(
     csv_path: Path, db_path: Path, identifier: TrendIdentifier, top_n: int = 50
 ):
@@ -185,6 +291,9 @@ def analyze_trends(
 
     results.to_csv(OUTPUT_DIR / "trends_sep_high.csv", index=False)
     results2.to_csv(OUTPUT_DIR / "trends_dec_high.csv", index=False)
+
+    # Save trends to database
+    save_trends_to_db(str(db_path), results, results2)
 
     return results, results2
 
