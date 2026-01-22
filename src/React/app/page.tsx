@@ -74,6 +74,7 @@ export default function TrendAnalysisDashboard() {
   const [showAnalyzeConfirmation, setShowAnalyzeConfirmation] = useState(false);
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [maxTrendsInput, setMaxTrendsInput] = useState(50);
+  const [maxTrendsAvailable, setMaxTrendsAvailable] = useState(1000);
 
   const months = [
     { value: "Downwards", label: "Downwards" },
@@ -84,21 +85,32 @@ export default function TrendAnalysisDashboard() {
     return direction;
   };
 
-  // Check if trends exist on mount
-  useEffect(() => {
-    const checkTrends = async () => {
-      try {
-        const response = await fetch("http://localhost:8000/api/check-trends");
-        if (response.ok) {
-          const data = await response.json();
-          setHasTrends(data.exists);
-        }
-      } catch (err) {
-        console.error("Failed to check trends:", err);
+  const fetchTrendCount = async () => {
+    try {
+      const response = await fetch(
+        `http://localhost:8000/api/trend-count?direction=${selectedDirection}`,
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setMaxTrendsAvailable(data.count);
+        setHasTrends(data.count > 0);
       }
-    };
-    checkTrends();
+    } catch (err) {
+      console.error("Failed to fetch trend count:", err);
+    }
+  };
+
+  // Check if trends exist on mount by fetching trend count
+  useEffect(() => {
+    fetchTrendCount();
   }, []);
+
+  // Fetch trend count when direction changes
+  useEffect(() => {
+    if (hasTrends) {
+      fetchTrendCount();
+    }
+  }, [selectedDirection]);
 
   // Auto-update when direction or topN changes (only if trends exist)
   useEffect(() => {
@@ -291,10 +303,18 @@ export default function TrendAnalysisDashboard() {
                       id="topN"
                       type="number"
                       min="1"
-                      max={keywordData.length}
+                      max={maxTrendsAvailable}
                       value={topN}
                       onChange={(e) =>
-                        setTopN(Math.max(1, parseInt(e.target.value) || 10))
+                        setTopN(
+                          Math.max(
+                            1,
+                            Math.min(
+                              maxTrendsAvailable,
+                              parseInt(e.target.value) || 10,
+                            ),
+                          ),
+                        )
                       }
                       className="w-16 rounded-lg border border-border bg-background px-2 py-2 text-sm"
                     />

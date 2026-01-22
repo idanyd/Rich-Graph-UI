@@ -4,7 +4,7 @@ from src.api.services import (
     analyze_trends_service,
     get_trends_from_db,
     get_post_counts,
-    check_trends_exist,
+    get_trend_count,
 )
 from src.api.database import DB_PATH
 
@@ -36,8 +36,9 @@ async def get_post_counts_endpoint():
     return counts
 
 
-@router.get("/check-trends")
-async def check_trends_endpoint():
-    """Check if trends exist in the database."""
-    result = await check_trends_exist(db_path=DB_PATH)
+@router.get("/trend-count")
+async def get_trend_count_endpoint(direction: str = "Downwards"):
+    """Get the count of trends for a specific direction."""
+    result = await get_trend_count(db_path=DB_PATH, direction=direction)
+    return result
     return result

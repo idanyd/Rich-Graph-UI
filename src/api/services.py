@@ -134,7 +134,7 @@ async def get_post_counts(db_path: str) -> dict:
             ORDER BY month
             """
         )
-        
+
         rows = cursor.fetchall()
         conn.close()
 
@@ -163,18 +163,21 @@ async def get_post_counts(db_path: str) -> dict:
     return await loop.run_in_executor(None, fetch_counts)
 
 
-async def check_trends_exist(db_path: str) -> dict:
-    """Check if trends exist in the database."""
+async def get_trend_count(db_path: str, direction: str) -> dict:
+    """Get the count of trends for a specific direction."""
     loop = asyncio.get_event_loop()
 
-    def check_db():
+    def count_trends():
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
-        
-        cursor.execute("SELECT COUNT(*) FROM trends")
-        count = cursor.fetchone()[0]
-        
-        conn.close()
-        return {"exists": count > 0, "count": count}
 
-    return await loop.run_in_executor(None, check_db)
+        trend_type = direction.lower()
+        cursor.execute(
+            "SELECT COUNT(*) FROM trends WHERE trend_type = ?", (trend_type,)
+        )
+        count = cursor.fetchone()[0]
+
+        conn.close()
+        return {"count": count, "direction": direction}
+
+    return await loop.run_in_executor(None, count_trends)
