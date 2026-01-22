@@ -9,6 +9,9 @@ import {
   ResponsiveContainer,
   Legend,
   Tooltip,
+  PieChart,
+  Pie,
+  Cell,
 } from "recharts";
 import {
   Card,
@@ -409,29 +412,84 @@ export default function TrendAnalysisDashboard() {
               <CardHeader>
                 <CardTitle className="text-lg">Volume Distribution</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                {keywordData.map((item) => {
-                  const percentage =
-                    totalDecember > 0
-                      ? ((item.december / totalDecember) * 100).toFixed(1)
-                      : "0";
+              <CardContent>
+                {(() => {
+                  // Calculate percentages and group items under 5% as "Others"
+                  const distributionData = keywordData.map((item) => ({
+                    name: item.keyword,
+                    value:
+                      totalDecember > 0
+                        ? parseFloat(
+                            ((item.december / totalDecember) * 100).toFixed(1),
+                          )
+                        : 0,
+                  }));
+
+                  // Separate items >= 5% and those < 5%
+                  const major = distributionData.filter((d) => d.value >= 5);
+                  const minor = distributionData.filter((d) => d.value < 5);
+
+                  // Calculate "Others" sum
+                  const othersValue = minor.reduce(
+                    (sum, d) => sum + d.value,
+                    0,
+                  );
+
+                  // Create final data for pie chart
+                  const pieData = [
+                    ...major,
+                    ...(othersValue > 0
+                      ? [{ name: "Others", value: othersValue }]
+                      : []),
+                  ];
+
+                  // Color palette
+                  const colors = [
+                    "#3b82f6",
+                    "#f59e0b",
+                    "#ec4899",
+                    "#22c55e",
+                    "#8b5cf6",
+                    "#06b6d4",
+                    "#84cc16",
+                    "#f97316",
+                    "#ef4444",
+                    "#6b7280",
+                  ];
+
                   return (
-                    <div key={item.keyword} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium">{item.keyword}</span>
-                        <span className="text-muted-foreground">
-                          {percentage}%
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-primary transition-all"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
+                    <div className="h-[400px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ name, value }) =>
+                              `${name}: ${value.toFixed(1)}%`
+                            }
+                            outerRadius={120}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {pieData.map((entry, index) => (
+                              <Cell
+                                key={`cell-${index}`}
+                                fill={colors[index % colors.length]}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value) =>
+                              `${(value as number).toFixed(1)}%`
+                            }
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
                     </div>
                   );
-                })}
+                })()}
               </CardContent>
             </Card>
           </div>
