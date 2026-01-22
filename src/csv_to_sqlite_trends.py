@@ -1,8 +1,13 @@
 import sqlite3
 import pandas as pd
 from pathlib import Path
-from methods import TrendIdentifier, TfidfMethod, KeywordMethod, BertopicMethod
-from sanitise_database import (
+from src.methods import (
+    TrendIdentifier,
+    TfidfMethod,
+    KeywordMethod,
+    BertopicMethod,
+)
+from src.sanitise_database import (
     add_sanitised_column,
     learn_and_sanitise,
     get_sanitised_count,
@@ -89,13 +94,18 @@ def extract_month_data(db_path: str, table_name: str):
 
     df["month"] = df[DATE_TIME_COLUMN].apply(parse_month)
 
+    # Extract data for all months we need
     sep_data = df[df["month"] == 9][content_col].tolist()
+    oct_data = df[df["month"] == 10][content_col].tolist()
+    nov_data = df[df["month"] == 11][content_col].tolist()
     dec_data = df[df["month"] == 12][content_col].tolist()
 
-    return sep_data, dec_data
+    return sep_data, oct_data, nov_data, dec_data
 
 
-def analyze_trends(csv_path: Path, db_path: Path, identifier: TrendIdentifier):
+def analyze_trends(
+    csv_path: Path, db_path: Path, identifier: TrendIdentifier, top_n: int = 50
+):
     if csv_path:
         print("Loading CSV into SQLite...")
         load_csv_to_sqlite(csv_path, db_path)
@@ -104,32 +114,67 @@ def analyze_trends(csv_path: Path, db_path: Path, identifier: TrendIdentifier):
     print("Verifying we have sanitised content...")
     ensure_sanitised_data(str(db_path), TABLE_NAME)
 
-    print("Extracting September and December data...")
-    sep_docs, dec_docs = extract_month_data(str(db_path), TABLE_NAME)
-    print(f"September docs: {len(sep_docs)}, December docs: {len(dec_docs)}")
+    print("Extracting data for all months...")
+    sep_docs, oct_docs, nov_docs, dec_docs = extract_month_data(
+        str(db_path), TABLE_NAME
+    )
+    print(
+        f"September docs: {len(sep_docs)}, October docs: {len(oct_docs)}, November docs: {len(nov_docs)}, December docs: {len(dec_docs)}"
+    )
 
     if not sep_docs or not dec_docs:
         print("No data found for September or December")
         return None, None
 
-    print("Analyzing trends...")
-    sep_trends, dec_trends = identifier.identify(sep_docs, dec_docs)
+    print("Identifying trends using September and December data...")
+    sep_trends, dec_trends = identifier.identify(
+        sep_docs, dec_docs, top_n=top_n
+    )
 
+    # Score October and November data using the same identifier
+    print("Scoring October and November data...")
+    oct_scores_array = identifier.score(oct_docs)
+    nov_scores_array = identifier.score(nov_docs)
+
+    # Convert arrays to dictionaries for easy lookup by term
+    oct_scores = {
+        name: oct_scores_array[i]
+        for i, name in enumerate(identifier.feature_names)
+    }
+    nov_scores = {
+        name: nov_scores_array[i]
+        for i, name in enumerate(identifier.feature_names)
+    }
+
+    # Build results dataframe for September-high trends
     results = pd.DataFrame(
         {
-            "High in September (Low in December)": [t[0] for t in sep_trends],
+            "Term": [t[0] for t in sep_trends],
             "Sep_Score": [f"{t[1]:.4f}" for t in sep_trends],
+            "Oct_Score": [
+                f"{oct_scores.get(t[0], 0):.4f}" for t in sep_trends
+            ],
+            "Nov_Score": [
+                f"{nov_scores.get(t[0], 0):.4f}" for t in sep_trends
+            ],
             "Dec_Score": [f"{t[2]:.4f}" for t in sep_trends],
-            "Diff": [f"{t[3]:.4f}" for t in sep_trends],
+            "Sep_Dec_Diff": [f"{t[3]:.4f}" for t in sep_trends],
         }
     )
 
+    # Build results dataframe for December-high trends
     results2 = pd.DataFrame(
         {
-            "High in December (Low in September)": [t[0] for t in dec_trends],
+            "Term": [t[0] for t in dec_trends],
             "Sep_Score": [f"{t[1]:.4f}" for t in dec_trends],
+            "Oct_Score": [
+                f"{oct_scores.get(t[0], 0):.4f}" for t in dec_trends
+            ],
+            "Nov_Score": [
+                f"{nov_scores.get(t[0], 0):.4f}" for t in dec_trends
+            ],
             "Dec_Score": [f"{t[2]:.4f}" for t in dec_trends],
-            "Diff": [f"{t[3]:.4f}" for t in dec_trends],
+            "Sep_Dec_Diff": [f"{t[3]:.4f}" for t in dec_trends],
         }
     )
 

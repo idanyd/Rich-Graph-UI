@@ -1,9 +1,13 @@
 from sklearn.feature_extraction.text import TfidfVectorizer
 import numpy as np
-from methods.base import TrendIdentifier
+from src.methods.base import TrendIdentifier
 
 
 class TfidfMethod(TrendIdentifier):
+    def __init__(self):
+        self.vectorizer = None
+        self.feature_names = None
+
     def identify(
         self, sep_docs: list, dec_docs: list, top_n: int = 50
     ) -> tuple[list, list]:
@@ -13,12 +17,16 @@ class TfidfMethod(TrendIdentifier):
             ngram_range=(1, 5),
         )
 
-        tfidf_matrix = vectorizer.fit_transform(sep_docs + dec_docs)
+        vectorizer.fit_transform(sep_docs + dec_docs)
         feature_names = vectorizer.get_feature_names_out()
 
-        sep_count = len(sep_docs)
-        sep_scores = tfidf_matrix[:sep_count].mean(axis=0).A1
-        dec_scores = tfidf_matrix[sep_count:].mean(axis=0).A1
+        # Store for later use in score()
+        self.vectorizer = vectorizer
+        self.feature_names = feature_names
+
+        # Use score() method to calculate sep and dec scores
+        sep_scores = self.score(sep_docs)
+        dec_scores = self.score(dec_docs)
 
         score_diff = sep_scores - dec_scores
 
@@ -35,3 +43,21 @@ class TfidfMethod(TrendIdentifier):
         ]
 
         return sep_trends, dec_trends
+
+    def score(self, docs: list) -> np.ndarray:
+        """
+        Score a list of documents using the fitted vectorizer.
+
+        Args:
+            docs: List of documents to score
+
+        Returns:
+            Numpy array of mean TF-IDF scores for each feature
+        """
+        if self.vectorizer is None:
+            raise ValueError("Must call identify() before score()")
+
+        tfidf_matrix = self.vectorizer.transform(docs)
+        scores = tfidf_matrix.mean(axis=0).A1
+
+        return scores
