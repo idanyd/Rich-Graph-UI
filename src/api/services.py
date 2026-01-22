@@ -14,7 +14,8 @@ async def analyze_trends_service(
     # Create a TfidfMethod identifier
     identifier = TfidfMethod()
 
-    # Run analyze_trends in executor - always compare with the other month (9->12 or 12->9)
+    # Run analyze_trends in executor
+    # Always compare with the other month (9->12 or 12->9)
     month, other_month = (9, 12) if direction == "Downwards" else (12, 9)
 
     month_1_results, month_2_results = await loop.run_in_executor(
@@ -65,10 +66,11 @@ async def get_trends_from_db(
         # Determine trend type based on selected direction
         trend_type = direction.lower()
 
-        # Get num_trends trends for the selected month ordered by absolute difference
+        # Get num_trends trends ordered by absolute difference
         cursor.execute(
             """
-            SELECT term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff
+            SELECT term, sep_score, oct_score, nov_score,
+                   dec_score, sep_dec_diff
             FROM trends
             WHERE trend_type = ?
             ORDER BY ABS(CAST(sep_dec_diff AS FLOAT)) DESC
@@ -125,7 +127,7 @@ async def get_post_counts(db_path: str) -> dict:
         # Get post counts for each month
         cursor.execute(
             """
-            SELECT 
+            SELECT
                 strftime('%m', dt_published) as month,
                 COUNT(*) as count
             FROM posts

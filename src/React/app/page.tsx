@@ -662,7 +662,7 @@ export default function TrendAnalysisDashboard() {
                               onClick={() => handleSort("september")}
                               className="flex items-center gap-2 hover:text-primary"
                             >
-                              Value 1
+                              September
                               {sortConfig?.key === "september" && (
                                 <span>
                                   {sortConfig.direction === "asc" ? "↑" : "↓"}
@@ -675,7 +675,7 @@ export default function TrendAnalysisDashboard() {
                               onClick={() => handleSort("december")}
                               className="flex items-center gap-2 hover:text-primary"
                             >
-                              Value 2
+                              December
                               {sortConfig?.key === "december" && (
                                 <span>
                                   {sortConfig.direction === "asc" ? "↑" : "↓"}

@@ -41,4 +41,3 @@ async def get_trend_count_endpoint(direction: str = "Downwards"):
     """Get the count of trends for a specific direction."""
     result = await get_trend_count(db_path=DB_PATH, direction=direction)
     return result
-    return result
