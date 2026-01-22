@@ -206,9 +206,11 @@ export default function TrendAnalysisDashboard() {
       }));
       setKeywordData(apiData);
       setDataSource("api");
-      
+
       // Fetch post counts
-      const countsResponse = await fetch("http://localhost:8000/api/post-counts");
+      const countsResponse = await fetch(
+        "http://localhost:8000/api/post-counts",
+      );
       if (countsResponse.ok) {
         const counts = await countsResponse.json();
         setPostCounts(counts);
@@ -313,47 +315,136 @@ export default function TrendAnalysisDashboard() {
             </div>
           )}
 
-          <Card className="border-border/50 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-lg">Post Volume Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div>
-                  <span className="text-sm text-muted-foreground">Total Posts:</span>
-                  <div className="text-2xl font-bold">
-                    {postCounts.total.toLocaleString()}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg">Post Volume Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-sm text-muted-foreground">
+                      Total Posts:
+                    </span>
+                    <div className="text-2xl font-bold">
+                      {postCounts.total.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t">
+                    <div>
+                      <p className="text-xs text-muted-foreground">September</p>
+                      <p className="text-lg font-semibold">
+                        {postCounts.september.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">October</p>
+                      <p className="text-lg font-semibold">
+                        {postCounts.october.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">November</p>
+                      <p className="text-lg font-semibold">
+                        {postCounts.november.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">December</p>
+                      <p className="text-lg font-semibold">
+                        {postCounts.december.toLocaleString()}
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t">
-                  <div>
-                    <p className="text-xs text-muted-foreground">September</p>
-                    <p className="text-lg font-semibold">
-                      {postCounts.september.toLocaleString()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">October</p>
-                    <p className="text-lg font-semibold">
-                      {postCounts.october.toLocaleString()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">November</p>
-                    <p className="text-lg font-semibold">
-                      {postCounts.november.toLocaleString()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">December</p>
-                    <p className="text-lg font-semibold">
-                      {postCounts.december.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg">Volume Distribution</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {(() => {
+                  // Calculate percentages and group items under 5% as "Others"
+                  const distributionData = keywordData.map((item) => ({
+                    name: item.keyword,
+                    value:
+                      totalDecember > 0
+                        ? parseFloat(
+                            ((item.december / totalDecember) * 100).toFixed(1),
+                          )
+                        : 0,
+                  }));
+
+                  // Separate items >= 5% and those < 5%
+                  const major = distributionData.filter((d) => d.value >= 5);
+                  const minor = distributionData.filter((d) => d.value < 5);
+
+                  // Calculate "Others" sum
+                  const othersValue = minor.reduce(
+                    (sum, d) => sum + d.value,
+                    0,
+                  );
+
+                  // Create final data for pie chart
+                  const pieData = [
+                    ...major,
+                    ...(othersValue > 0
+                      ? [{ name: "Others", value: othersValue }]
+                      : []),
+                  ];
+
+                  // Color palette
+                  const colors = [
+                    "#3b82f6",
+                    "#f59e0b",
+                    "#ec4899",
+                    "#22c55e",
+                    "#8b5cf6",
+                    "#06b6d4",
+                    "#84cc16",
+                    "#f97316",
+                    "#ef4444",
+                    "#6b7280",
+                  ];
+
+                  return (
+                    <div className="h-[400px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ name, value }) =>
+                              `${name}: ${value.toFixed(1)}%`
+                            }
+                            outerRadius={120}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {pieData.map((entry, index) => (
+                              <Cell
+                                key={`cell-${index}`}
+                                fill={colors[index % colors.length]}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value) =>
+                              `${(value as number).toFixed(1)}%`
+                            }
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="border-border/50 shadow-sm md:col-span-2">
@@ -529,93 +620,6 @@ export default function TrendAnalysisDashboard() {
               </div>
             </CardContent>
           </Card>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg">Volume Distribution</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {(() => {
-                  // Calculate percentages and group items under 5% as "Others"
-                  const distributionData = keywordData.map((item) => ({
-                    name: item.keyword,
-                    value:
-                      totalDecember > 0
-                        ? parseFloat(
-                            ((item.december / totalDecember) * 100).toFixed(1),
-                          )
-                        : 0,
-                  }));
-
-                  // Separate items >= 5% and those < 5%
-                  const major = distributionData.filter((d) => d.value >= 5);
-                  const minor = distributionData.filter((d) => d.value < 5);
-
-                  // Calculate "Others" sum
-                  const othersValue = minor.reduce(
-                    (sum, d) => sum + d.value,
-                    0,
-                  );
-
-                  // Create final data for pie chart
-                  const pieData = [
-                    ...major,
-                    ...(othersValue > 0
-                      ? [{ name: "Others", value: othersValue }]
-                      : []),
-                  ];
-
-                  // Color palette
-                  const colors = [
-                    "#3b82f6",
-                    "#f59e0b",
-                    "#ec4899",
-                    "#22c55e",
-                    "#8b5cf6",
-                    "#06b6d4",
-                    "#84cc16",
-                    "#f97316",
-                    "#ef4444",
-                    "#6b7280",
-                  ];
-
-                  return (
-                    <div className="h-[400px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            label={({ name, value }) =>
-                              `${name}: ${value.toFixed(1)}%`
-                            }
-                            outerRadius={120}
-                            fill="#8884d8"
-                            dataKey="value"
-                          >
-                            {pieData.map((entry, index) => (
-                              <Cell
-                                key={`cell-${index}`}
-                                fill={colors[index % colors.length]}
-                              />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(value) =>
-                              `${(value as number).toFixed(1)}%`
-                            }
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  );
-                })()}
-              </CardContent>
-            </Card>
-          </div>
         </div>
       </div>
     </Suspense>
