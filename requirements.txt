@@ -1,0 +1,17 @@
+# Core Dependencies
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+
+# Data Processing
+pandas==2.1.4
+numpy==1.26.3
+
+# Machine Learning & NLP
+scikit-learn==1.4.0
+
+# Database
+sqlite3  # Built-in with Python
+
+# Development
+pytest==7.4.4
