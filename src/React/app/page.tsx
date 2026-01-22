@@ -43,53 +43,16 @@ interface TrendsData {
   trends: Trend[];
 }
 
-const staticKeywordData = [
-  {
-    keyword: "AI Tools",
-    september: 45000,
-    october: 52000,
-    november: 61000,
-    december: 67000,
-  },
-  {
-    keyword: "Web Design",
-    september: 32000,
-    october: 34000,
-    november: 36000,
-    december: 38000,
-  },
-  {
-    keyword: "Marketing",
-    september: 28000,
-    october: 33000,
-    november: 37000,
-    december: 41000,
-  },
-  {
-    keyword: "Analytics",
-    september: 35000,
-    october: 41000,
-    november: 47000,
-    december: 52000,
-  },
-  {
-    keyword: "SEO",
-    september: 41000,
-    october: 43000,
-    november: 46000,
-    december: 48000,
-  },
-  {
-    keyword: "Cloud",
-    september: 38000,
-    october: 45000,
-    november: 50000,
-    december: 55000,
-  },
-];
+interface KeywordData {
+  keyword: string;
+  september: number;
+  october: number;
+  november: number;
+  december: number;
+}
 
 export default function TrendAnalysisDashboard() {
-  const [keywordData, setKeywordData] = useState(staticKeywordData);
+  const [keywordData, setKeywordData] = useState<KeywordData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<"static" | "api">("static");
@@ -129,10 +92,6 @@ export default function TrendAnalysisDashboard() {
         if (response.ok) {
           const data = await response.json();
           setHasTrends(data.exists);
-          // If trends exist, fetch them automatically
-          if (data.exists) {
-            fetchTrends();
-          }
         }
       } catch (err) {
         console.error("Failed to check trends:", err);
@@ -294,7 +253,8 @@ export default function TrendAnalysisDashboard() {
                 <div>
                   <p className="font-semibold mb-2">No trends available</p>
                   <p className="text-sm">
-                    Please click &quot;Analyze Trends&quot; to identify trends in the database.
+                    Please click &quot;Analyze Trends&quot; to identify trends
+                    in the database.
                   </p>
                 </div>
                 <button
@@ -381,7 +341,10 @@ export default function TrendAnalysisDashboard() {
               <div className="bg-white rounded-lg shadow-xl p-6 max-w-md mx-4">
                 <h2 className="text-xl font-bold mb-4">Analyze Trends</h2>
                 <div className="mb-4">
-                  <label htmlFor="maxTrends" className="block text-sm font-medium mb-2 text-gray-700">
+                  <label
+                    htmlFor="maxTrends"
+                    className="block text-sm font-medium mb-2 text-gray-700"
+                  >
                     Maximum number of trends to discover:
                   </label>
                   <input
@@ -390,7 +353,11 @@ export default function TrendAnalysisDashboard() {
                     min="1"
                     max="1000"
                     value={maxTrendsInput}
-                    onChange={(e) => setMaxTrendsInput(Math.max(1, parseInt(e.target.value) || 50))}
+                    onChange={(e) =>
+                      setMaxTrendsInput(
+                        Math.max(1, parseInt(e.target.value) || 50),
+                      )
+                    }
                     className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
                   />
                 </div>
@@ -421,7 +388,8 @@ export default function TrendAnalysisDashboard() {
               <div className="bg-white rounded-lg shadow-xl p-6 max-w-md mx-4">
                 <h2 className="text-xl font-bold mb-3">Analyzing Trends</h2>
                 <p className="text-gray-600 mb-4">
-                  Please wait while we analyze the database and identify trends...
+                  Please wait while we analyze the database and identify
+                  trends...
                 </p>
                 <div className="flex items-center justify-center">
                   <RefreshCw className="h-8 w-8 animate-spin text-primary" />
@@ -430,311 +398,325 @@ export default function TrendAnalysisDashboard() {
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg">Post Volume Summary</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div>
-                    <span className="text-sm text-muted-foreground">
-                      Total Posts:
-                    </span>
-                    <div className="text-2xl font-bold">
-                      {postCounts.total.toLocaleString()}
+          {hasTrends && keywordData.length > 0 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card className="border-border/50 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-lg">Post Volume Summary</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div>
+                      <span className="text-sm text-muted-foreground">
+                        Total Posts:
+                      </span>
+                      <div className="text-2xl font-bold">
+                        {postCounts.total.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t">
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          September
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {postCounts.september.toLocaleString()}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">October</p>
+                        <p className="text-lg font-semibold">
+                          {postCounts.october.toLocaleString()}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          November
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {postCounts.november.toLocaleString()}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          December
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {postCounts.december.toLocaleString()}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t">
-                    <div>
-                      <p className="text-xs text-muted-foreground">September</p>
-                      <p className="text-lg font-semibold">
-                        {postCounts.september.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">October</p>
-                      <p className="text-lg font-semibold">
-                        {postCounts.october.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">November</p>
-                      <p className="text-lg font-semibold">
-                        {postCounts.november.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">December</p>
-                      <p className="text-lg font-semibold">
-                        {postCounts.december.toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg">Volume Distribution</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {(() => {
-                  // Calculate percentages and group items under 5% as "Others"
-                  const distributionData = keywordData.map((item) => ({
-                    name: item.keyword,
-                    value:
-                      totalDecember > 0
-                        ? parseFloat(
-                            ((item.december / totalDecember) * 100).toFixed(1),
-                          )
-                        : 0,
-                  }));
+              <Card className="border-border/50 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-lg">Volume Distribution</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {(() => {
+                    // Calculate percentages and group items under 5% as "Others"
+                    const distributionData = keywordData.map((item) => ({
+                      name: item.keyword,
+                      value:
+                        totalDecember > 0
+                          ? parseFloat(
+                              ((item.december / totalDecember) * 100).toFixed(
+                                1,
+                              ),
+                            )
+                          : 0,
+                    }));
 
-                  // Separate items >= 5% and those < 5%
-                  const major = distributionData.filter((d) => d.value >= 5);
-                  const minor = distributionData.filter((d) => d.value < 5);
+                    // Separate items >= 5% and those < 5%
+                    const major = distributionData.filter((d) => d.value >= 5);
+                    const minor = distributionData.filter((d) => d.value < 5);
 
-                  // Calculate "Others" sum
-                  const othersValue = minor.reduce(
-                    (sum, d) => sum + d.value,
-                    0,
-                  );
+                    // Calculate "Others" sum
+                    const othersValue = minor.reduce(
+                      (sum, d) => sum + d.value,
+                      0,
+                    );
 
-                  // Create final data for pie chart
-                  const pieData = [
-                    ...major,
-                    ...(othersValue > 0
-                      ? [{ name: "Others", value: othersValue }]
-                      : []),
-                  ];
+                    // Create final data for pie chart
+                    const pieData = [
+                      ...major,
+                      ...(othersValue > 0
+                        ? [{ name: "Others", value: othersValue }]
+                        : []),
+                    ];
 
-                  // Color palette
-                  const colors = [
-                    "#3b82f6",
-                    "#f59e0b",
-                    "#ec4899",
-                    "#22c55e",
-                    "#8b5cf6",
-                    "#06b6d4",
-                    "#84cc16",
-                    "#f97316",
-                    "#ef4444",
-                    "#6b7280",
-                  ];
+                    // Color palette
+                    const colors = [
+                      "#3b82f6",
+                      "#f59e0b",
+                      "#ec4899",
+                      "#22c55e",
+                      "#8b5cf6",
+                      "#06b6d4",
+                      "#84cc16",
+                      "#f97316",
+                      "#ef4444",
+                      "#6b7280",
+                    ];
 
-                  return (
-                    <div className="h-[400px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            label={({ name, value }) =>
-                              `${name}: ${value.toFixed(1)}%`
-                            }
-                            outerRadius={120}
-                            fill="#8884d8"
-                            dataKey="value"
-                          >
-                            {pieData.map((entry, index) => (
-                              <Cell
-                                key={`cell-${index}`}
-                                fill={colors[index % colors.length]}
-                              />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(value) =>
-                              `${(value as number).toFixed(1)}%`
-                            }
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  );
-                })()}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="border-border/50 shadow-sm">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <CardTitle className="text-2xl">
-                    Keyword Volume Comparison
-                  </CardTitle>
-                  <CardDescription>
-                    Search volume trends across key terms (
-                    {getMonthName(selectedDirection)} 2025)
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
-                  <Search className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">
-                    {keywordData.length} Keywords
-                  </span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[500px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={keywordData}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="#e5e7eb"
-                      opacity={0.3}
-                    />
-                    <XAxis
-                      dataKey="keyword"
-                      angle={-45}
-                      textAnchor="end"
-                      height={100}
-                      tick={{ fill: "#6b7280", fontSize: 12 }}
-                    />
-                    <YAxis
-                      type="number"
-                      width={60}
-                      tick={{ fill: "#6b7280", fontSize: 12 }}
-                      tickFormatter={(value) => value.toLocaleString()}
-                    />
-                    <Tooltip />
-                    <Legend wrapperStyle={{ paddingTop: "20px" }} />
-                    <Bar
-                      dataKey="september"
-                      fill="#3b82f6"
-                      radius={[8, 8, 0, 0]}
-                      name="September"
-                    />
-                    <Bar
-                      dataKey="october"
-                      fill="#f59e0b"
-                      radius={[8, 8, 0, 0]}
-                      name="October"
-                    />
-                    <Bar
-                      dataKey="november"
-                      fill="#ec4899"
-                      radius={[8, 8, 0, 0]}
-                      name="November"
-                    />
-                    <Bar
-                      dataKey="december"
-                      fill="#22c55e"
-                      radius={[8, 8, 0, 0]}
-                      name="December"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card className="border-border/50 shadow-sm md:col-span-2">
-              <CardHeader>
-                <CardTitle className="text-lg">Trends</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="px-4 py-3 text-left font-semibold">
-                          <button
-                            onClick={() => handleSort("term")}
-                            className="flex items-center gap-2 hover:text-primary"
-                          >
-                            Term
-                            {sortConfig?.key === "term" && (
-                              <span>
-                                {sortConfig.direction === "asc" ? "↑" : "↓"}
-                              </span>
-                            )}
-                          </button>
-                        </th>
-                        <th className="px-4 py-3 text-left font-semibold">
-                          <button
-                            onClick={() => handleSort("september")}
-                            className="flex items-center gap-2 hover:text-primary"
-                          >
-                            Value 1
-                            {sortConfig?.key === "september" && (
-                              <span>
-                                {sortConfig.direction === "asc" ? "↑" : "↓"}
-                              </span>
-                            )}
-                          </button>
-                        </th>
-                        <th className="px-4 py-3 text-left font-semibold">
-                          <button
-                            onClick={() => handleSort("december")}
-                            className="flex items-center gap-2 hover:text-primary"
-                          >
-                            Value 2
-                            {sortConfig?.key === "december" && (
-                              <span>
-                                {sortConfig.direction === "asc" ? "↑" : "↓"}
-                              </span>
-                            )}
-                          </button>
-                        </th>
-                        <th className="px-4 py-3 text-left font-semibold">
-                          <button
-                            onClick={() => handleSort("growth")}
-                            className="flex items-center gap-2 hover:text-primary"
-                          >
-                            % Change
-                            {sortConfig?.key === "growth" && (
-                              <span>
-                                {sortConfig.direction === "asc" ? "↑" : "↓"}
-                              </span>
-                            )}
-                          </button>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {getSortedData().map((item) => (
-                        <tr
-                          key={item.keyword}
-                          className="border-b border-border/50 hover:bg-muted/50"
-                        >
-                          <td className="px-4 py-3">{item.keyword}</td>
-                          <td className="px-4 py-3">
-                            {item.september.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3">
-                            {item.december.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={
-                                item.growth >= 0
-                                  ? "text-green-600 font-semibold"
-                                  : "text-red-600 font-semibold"
+                    return (
+                      <div className="h-[400px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={pieData}
+                              cx="50%"
+                              cy="50%"
+                              labelLine={false}
+                              label={({ name, value }) =>
+                                `${name}: ${value.toFixed(1)}%`
                               }
+                              outerRadius={120}
+                              fill="#8884d8"
+                              dataKey="value"
                             >
-                              {item.growth >= 0 ? "+" : ""}
-                              {item.growth.toFixed(1)}%
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                              {pieData.map((entry, index) => (
+                                <Cell
+                                  key={`cell-${index}`}
+                                  fill={colors[index % colors.length]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip
+                              formatter={(value) =>
+                                `${(value as number).toFixed(1)}%`
+                              }
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {hasTrends && keywordData.length > 0 && (
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <CardTitle className="text-2xl">
+                      Keyword Volume Comparison
+                    </CardTitle>
+                    <CardDescription>
+                      Search volume trends across key terms (
+                      {getMonthName(selectedDirection)} 2025)
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
+                    <Search className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">
+                      {keywordData.length} Keywords
+                    </span>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[500px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={keywordData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="#e5e7eb"
+                        opacity={0.3}
+                      />
+                      <XAxis
+                        dataKey="keyword"
+                        angle={-45}
+                        textAnchor="end"
+                        height={100}
+                        tick={{ fill: "#6b7280", fontSize: 12 }}
+                      />
+                      <YAxis
+                        type="number"
+                        width={60}
+                        tick={{ fill: "#6b7280", fontSize: 12 }}
+                        tickFormatter={(value) => value.toLocaleString()}
+                      />
+                      <Tooltip />
+                      <Legend wrapperStyle={{ paddingTop: "20px" }} />
+                      <Bar
+                        dataKey="september"
+                        fill="#3b82f6"
+                        radius={[8, 8, 0, 0]}
+                        name="September"
+                      />
+                      <Bar
+                        dataKey="october"
+                        fill="#f59e0b"
+                        radius={[8, 8, 0, 0]}
+                        name="October"
+                      />
+                      <Bar
+                        dataKey="november"
+                        fill="#ec4899"
+                        radius={[8, 8, 0, 0]}
+                        name="November"
+                      />
+                      <Bar
+                        dataKey="december"
+                        fill="#22c55e"
+                        radius={[8, 8, 0, 0]}
+                        name="December"
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
-          </div>
+          )}
+
+          {hasTrends && keywordData.length > 0 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card className="border-border/50 shadow-sm md:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-lg">Trends</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="px-4 py-3 text-left font-semibold">
+                            <button
+                              onClick={() => handleSort("term")}
+                              className="flex items-center gap-2 hover:text-primary"
+                            >
+                              Term
+                              {sortConfig?.key === "term" && (
+                                <span>
+                                  {sortConfig.direction === "asc" ? "↑" : "↓"}
+                                </span>
+                              )}
+                            </button>
+                          </th>
+                          <th className="px-4 py-3 text-left font-semibold">
+                            <button
+                              onClick={() => handleSort("september")}
+                              className="flex items-center gap-2 hover:text-primary"
+                            >
+                              Value 1
+                              {sortConfig?.key === "september" && (
+                                <span>
+                                  {sortConfig.direction === "asc" ? "↑" : "↓"}
+                                </span>
+                              )}
+                            </button>
+                          </th>
+                          <th className="px-4 py-3 text-left font-semibold">
+                            <button
+                              onClick={() => handleSort("december")}
+                              className="flex items-center gap-2 hover:text-primary"
+                            >
+                              Value 2
+                              {sortConfig?.key === "december" && (
+                                <span>
+                                  {sortConfig.direction === "asc" ? "↑" : "↓"}
+                                </span>
+                              )}
+                            </button>
+                          </th>
+                          <th className="px-4 py-3 text-left font-semibold">
+                            <button
+                              onClick={() => handleSort("growth")}
+                              className="flex items-center gap-2 hover:text-primary"
+                            >
+                              % Change
+                              {sortConfig?.key === "growth" && (
+                                <span>
+                                  {sortConfig.direction === "asc" ? "↑" : "↓"}
+                                </span>
+                              )}
+                            </button>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {getSortedData().map((item) => (
+                          <tr
+                            key={item.keyword}
+                            className="border-b border-border/50 hover:bg-muted/50"
+                          >
+                            <td className="px-4 py-3">{item.keyword}</td>
+                            <td className="px-4 py-3">
+                              {item.september.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3">
+                              {item.december.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={
+                                  item.growth >= 0
+                                    ? "text-green-600 font-semibold"
+                                    : "text-red-600 font-semibold"
+                                }
+                              >
+                                {item.growth >= 0 ? "+" : ""}
+                                {item.growth.toFixed(1)}%
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
       </div>
     </Suspense>
