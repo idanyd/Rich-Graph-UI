@@ -6,7 +6,7 @@ Uses September and December data to learn footers, then sanitises all data.
 import sqlite3
 import pandas as pd
 from pathlib import Path
-from sanitiser import TextSanitiser
+from src.sanitiser import TextSanitiser
 
 PROJECT_ROOT = Path(__file__).parent.parent
 DB_PATH = PROJECT_ROOT / "data" / "data.db"

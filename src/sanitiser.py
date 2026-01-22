@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import List, Set, Tuple
 import re
-from aho_corasick import AhoCorasick
+from src.aho_corasick import AhoCorasick
 
 
 class TextSanitiser:

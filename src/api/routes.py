@@ -1,7 +1,7 @@
 from fastapi import APIRouter
-from api.schemas import TrendsResponse
-from api.services import get_trends
-from api.database import DB_PATH
+from src.api.schemas import TrendsResponse
+from src.api.services import get_trends
+from src.api.database import DB_PATH
 
 router = APIRouter()
 

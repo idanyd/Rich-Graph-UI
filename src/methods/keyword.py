@@ -1,5 +1,5 @@
 from collections import Counter
-from methods.base import TrendIdentifier
+from src.methods.base import TrendIdentifier
 
 
 class KeywordMethod(TrendIdentifier):
