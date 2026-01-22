@@ -240,11 +240,6 @@ export default function TrendAnalysisDashboard() {
               <h1 className="text-4xl font-bold tracking-tight text-balance">
                 Trend Analysis Dashboard
               </h1>
-              <p className="text-lg text-muted-foreground">
-                Keyword volume comparison and performance insights
-                {dataSource === "static" && " (Static Data)"}
-                {dataSource === "api" && " (Live Data)"}
-              </p>
             </div>
 
             {/* Interactive controls moved below subtitle */}
