@@ -46,45 +46,45 @@ interface TrendsData {
 const staticKeywordData = [
   {
     keyword: "AI Tools",
-    september: 45000,
-    october: 52000,
-    november: 61000,
-    december: 67000,
+    september: 45,
+    october: 52,
+    november: 61,
+    december: 67,
   },
   {
     keyword: "Web Design",
-    september: 32000,
-    october: 34000,
-    november: 36000,
-    december: 38000,
+    september: 32,
+    october: 34,
+    november: 36,
+    december: 38,
   },
   {
     keyword: "Marketing",
-    september: 28000,
-    october: 33000,
-    november: 37000,
-    december: 41000,
+    september: 28,
+    october: 33,
+    november: 37,
+    december: 41,
   },
   {
     keyword: "Analytics",
-    september: 35000,
-    october: 41000,
-    november: 47000,
-    december: 52000,
+    september: 35,
+    october: 41,
+    november: 47,
+    december: 52,
   },
   {
     keyword: "SEO",
-    september: 41000,
-    october: 43000,
-    november: 46000,
-    december: 48000,
+    september: 41,
+    october: 43,
+    november: 46,
+    december: 48,
   },
   {
     keyword: "Cloud",
-    september: 38000,
-    october: 45000,
-    november: 50000,
-    december: 55000,
+    september: 38,
+    october: 45,
+    november: 50,
+    december: 55,
   },
 ];
 
@@ -135,10 +135,10 @@ export default function TrendAnalysisDashboard() {
       // Use downwards if month is 9, otherwise use upwards
       const apiData = data.trends.map((t) => ({
         keyword: t.term,
-        september: t.sep_score * 10000,
-        october: t.oct_score * 10000,
-        november: t.nov_score * 10000,
-        december: t.dec_score * 10000,
+        september: t.sep_score,
+        october: t.oct_score,
+        november: t.nov_score,
+        december: t.dec_score,
       }));
       setKeywordData(apiData);
       setDataSource("api");
@@ -316,8 +316,10 @@ export default function TrendAnalysisDashboard() {
                       tick={{ fill: "#6b7280", fontSize: 12 }}
                     />
                     <YAxis
+                      type="number"
+                      width={60}
                       tick={{ fill: "#6b7280", fontSize: 12 }}
-                      tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+                      tickFormatter={(value) => value.toLocaleString()}
                     />
                     <Tooltip />
                     <Legend wrapperStyle={{ paddingTop: "20px" }} />
