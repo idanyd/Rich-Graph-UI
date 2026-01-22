@@ -98,8 +98,8 @@ export default function TrendAnalysisDashboard() {
   const [selectedMonth, setSelectedMonth] = useState(9); // September
 
   const months = [
-    { value: 9, label: "September" },
-    { value: 12, label: "December" },
+    { value: 9, label: "Downwards" },
+    { value: 12, label: "Upwards" },
   ];
 
   const getMonthName = (month: number) => {
@@ -132,7 +132,7 @@ export default function TrendAnalysisDashboard() {
       );
       if (!response.ok) throw new Error("Failed to fetch trends");
       const data: TrendsData = await response.json();
-      // Use september_high if month is 9, otherwise use december_high
+      // Use downwards if month is 9, otherwise use upwards
       const apiData = data.trends.map((t) => ({
         keyword: t.term,
         september: t.sep_score * 10000,
@@ -180,7 +180,7 @@ export default function TrendAnalysisDashboard() {
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-2">
                 <label htmlFor="month" className="text-sm font-medium">
-                  Month:
+                  Direction:
                 </label>
                 <select
                   id="month"

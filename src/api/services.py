@@ -1,27 +1,37 @@
 import asyncio
 import sqlite3
+import pandas as pd
 from src.csv_to_sqlite_trends import analyze_trends
 from src.methods import TfidfMethod
 
 
 async def analyze_trends_service(
-    db_path: str = "data.db", top_n: int = 10, month: int = 9
+    db_path: str, top_n: int = 10, month: int = 9
 ) -> list[dict]:
     """Run trend analysis and save results to database."""
     loop = asyncio.get_event_loop()
 
     # Create a TfidfMethod identifier
-    identifier = TfidfMethod(top_n=top_n)
+    identifier = TfidfMethod()
 
     # Run analyze_trends in executor - always compare with the other month (9->12 or 12->9)
     other_month = 12 if month == 9 else 9
-    sep_results, dec_results = await loop.run_in_executor(
-        None, analyze_trends, None, db_path, identifier, month, other_month
+    month_1_results, month_2_results = await loop.run_in_executor(
+        None,
+        analyze_trends,
+        None,
+        db_path,
+        identifier,
+        month,
+        other_month,
+        top_n,
     )
 
-    if sep_results is None or dec_results is None:
+    if month_1_results is None or month_2_results is None:
         return []
-    all_results = sep_results.append(dec_results).drop_duplicates()
+    all_results = pd.concat(
+        [month_1_results, month_2_results]
+    ).drop_duplicates()
     # Convert dataframe results to list of dicts
     trends = [
         {
@@ -39,7 +49,7 @@ async def analyze_trends_service(
 
 
 async def get_trends_from_db(
-    db_path: str = "data.db",
+    db_path: str,
     top_n: int = 10,
     month: int = 9,
 ) -> list[dict]:
@@ -52,7 +62,7 @@ async def get_trends_from_db(
         cursor = conn.cursor()
 
         # Determine trend type based on selected month
-        trend_type = "september_high" if month == 9 else "december_high"
+        trend_type = "downwards" if month == 9 else "upwards"
 
         # Get top n trends for the selected month ordered by absolute difference
         cursor.execute(

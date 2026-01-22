@@ -105,10 +105,8 @@ def extract_month_data(db_path: str, table_name: str):
 
 def save_trends_to_db(
     db_path: str,
-    sep_results: pd.DataFrame,
-    dec_results: pd.DataFrame,
-    month1: int = 9,
-    month2: int = 12,
+    month_1_results: pd.DataFrame,
+    month_2_results: pd.DataFrame,
 ) -> None:
     """Save trend analysis results to the database."""
     conn = sqlite3.connect(db_path)
@@ -126,21 +124,19 @@ def save_trends_to_db(
             dec_score REAL,
             sep_dec_diff REAL,
             trend_type TEXT,
-            month1 INTEGER,
-            month2 INTEGER,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(term, month1, month2)
+            UNIQUE(term)
         )
     """
     )
 
-    # Insert September-high trends
-    for _, row in sep_results.iterrows():
+    # Insert downwards trends
+    for _, row in month_1_results.iterrows():
         try:
             cursor.execute(
                 """
-                INSERT INTO trends (term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff, trend_type, month1, month2)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO trends (term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff, trend_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
                 (
                     row["Term"],
@@ -149,9 +145,7 @@ def save_trends_to_db(
                     float(row["Nov_Score"]),
                     float(row["Dec_Score"]),
                     float(row["Sep_Dec_Diff"]),
-                    "september_high",
-                    month1,
-                    month2,
+                    "downwards",
                 ),
             )
         except sqlite3.IntegrityError:
@@ -160,7 +154,7 @@ def save_trends_to_db(
                 """
                 UPDATE trends
                 SET sep_score = ?, oct_score = ?, nov_score = ?, dec_score = ?, sep_dec_diff = ?, trend_type = ?
-                WHERE term = ? AND month1 = ? AND month2 = ?
+                WHERE term = ?
             """,
                 (
                     float(row["Sep_Score"]),
@@ -168,20 +162,18 @@ def save_trends_to_db(
                     float(row["Nov_Score"]),
                     float(row["Dec_Score"]),
                     float(row["Sep_Dec_Diff"]),
-                    "september_high",
+                    "downwards",
                     row["Term"],
-                    month1,
-                    month2,
                 ),
             )
 
-    # Insert December-high trends
-    for _, row in dec_results.iterrows():
+    # Insert upwards trends
+    for _, row in month_2_results.iterrows():
         try:
             cursor.execute(
                 """
-                INSERT INTO trends (term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff, trend_type, month1, month2)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO trends (term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff, trend_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
                 (
                     row["Term"],
@@ -190,9 +182,7 @@ def save_trends_to_db(
                     float(row["Nov_Score"]),
                     float(row["Dec_Score"]),
                     float(row["Sep_Dec_Diff"]),
-                    "december_high",
-                    month1,
-                    month2,
+                    "upwards",
                 ),
             )
         except sqlite3.IntegrityError:
@@ -201,7 +191,7 @@ def save_trends_to_db(
                 """
                 UPDATE trends
                 SET sep_score = ?, oct_score = ?, nov_score = ?, dec_score = ?, sep_dec_diff = ?, trend_type = ?
-                WHERE term = ? AND month1 = ? AND month2 = ?
+                WHERE term = ?
             """,
                 (
                     float(row["Sep_Score"]),
@@ -209,10 +199,8 @@ def save_trends_to_db(
                     float(row["Nov_Score"]),
                     float(row["Dec_Score"]),
                     float(row["Sep_Dec_Diff"]),
-                    "december_high",
+                    "upwards",
                     row["Term"],
-                    month1,
-                    month2,
                 ),
             )
 
@@ -228,7 +216,7 @@ def analyze_trends(
     month1: int = 9,
     month2: int = 12,
     top_n: int = 50,
-):
+) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     if csv_path:
         print("Loading CSV into SQLite...")
         load_csv_to_sqlite(csv_path, db_path)
@@ -286,7 +274,7 @@ def analyze_trends(
         for i, name in enumerate(identifier.feature_names)
     }
 
-    # Build results dataframe for month1-high trends
+    # Build results dataframe for downwards trends
     results = pd.DataFrame(
         {
             "Term": [t[0] for t in sep_trends],
@@ -306,7 +294,7 @@ def analyze_trends(
         }
     )
 
-    # Build results dataframe for month2-high trends
+    # Build results dataframe for upwards trends
     results2 = pd.DataFrame(
         {
             "Term": [t[0] for t in dec_trends],
@@ -331,11 +319,11 @@ def analyze_trends(
     print(f"\n=== TRENDS: High in Month {month2}, Low in Month {month1} ===")
     print(results2.to_string(index=False))
 
-    results.to_csv(OUTPUT_DIR / "trends_sep_high.csv", index=False)
-    results2.to_csv(OUTPUT_DIR / "trends_dec_high.csv", index=False)
+    results.to_csv(OUTPUT_DIR / "downwards_trends.csv", index=False)
+    results2.to_csv(OUTPUT_DIR / "upwards_trends.csv", index=False)
 
     # Save trends to database
-    save_trends_to_db(str(db_path), results, results2, month1, month2)
+    save_trends_to_db(str(db_path), results, results2)
 
     return results, results2
 
