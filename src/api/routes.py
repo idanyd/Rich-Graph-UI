@@ -1,6 +1,10 @@
 from fastapi import APIRouter
 from src.api.schemas import TrendsResponse
-from src.api.services import analyze_trends_service, get_trends_from_db
+from src.api.services import (
+    analyze_trends_service,
+    get_trends_from_db,
+    get_post_counts,
+)
 from src.api.database import DB_PATH
 
 router = APIRouter()
@@ -22,3 +26,10 @@ async def get_trends(num_trends: int = 10, direction: str = "Downwards"):
         db_path=DB_PATH, num_trends=num_trends, direction=direction
     )
     return TrendsResponse(trends=trends)
+
+
+@router.get("/post-counts")
+async def get_post_counts_endpoint():
+    """Get the count of posts for each month."""
+    counts = await get_post_counts(db_path=DB_PATH)
+    return counts

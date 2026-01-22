@@ -63,7 +63,7 @@ async def get_trends_from_db(
         cursor = conn.cursor()
 
         # Determine trend type based on selected direction
-        trend_type = "direction".lower()
+        trend_type = direction.lower()
 
         # Get num_trends trends for the selected month ordered by absolute difference
         cursor.execute(
@@ -112,3 +112,52 @@ async def get_trends_from_db(
         return trends
 
     return await loop.run_in_executor(None, fetch_from_db)
+
+
+async def get_post_counts(db_path: str) -> dict:
+    """Get the count of posts for each month from the posts table."""
+    loop = asyncio.get_event_loop()
+
+    def fetch_counts():
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+
+        # Get post counts for each month
+        cursor.execute(
+            """
+            SELECT 
+                strftime('%m', dt_published) as month,
+                COUNT(*) as count
+            FROM posts
+            WHERE dt_published IS NOT NULL
+            GROUP BY strftime('%m', dt_published)
+            ORDER BY month
+            """
+        )
+        
+        rows = cursor.fetchall()
+        conn.close()
+
+        # Map month numbers to counts
+        counts = {
+            "september": 0,
+            "october": 0,
+            "november": 0,
+            "december": 0,
+            "total": 0,
+        }
+
+        for month, count in rows:
+            if month == "09":
+                counts["september"] = count
+            elif month == "10":
+                counts["october"] = count
+            elif month == "11":
+                counts["november"] = count
+            elif month == "12":
+                counts["december"] = count
+            counts["total"] += count
+
+        return counts
+
+    return await loop.run_in_executor(None, fetch_counts)

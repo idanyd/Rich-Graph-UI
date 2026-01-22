@@ -46,45 +46,45 @@ interface TrendsData {
 const staticKeywordData = [
   {
     keyword: "AI Tools",
-    september: 45,
-    october: 52,
-    november: 61,
-    december: 67,
+    september: 45000,
+    october: 52000,
+    november: 61000,
+    december: 67000,
   },
   {
     keyword: "Web Design",
-    september: 32,
-    october: 34,
-    november: 36,
-    december: 38,
+    september: 32000,
+    october: 34000,
+    november: 36000,
+    december: 38000,
   },
   {
     keyword: "Marketing",
-    september: 28,
-    october: 33,
-    november: 37,
-    december: 41,
+    september: 28000,
+    october: 33000,
+    november: 37000,
+    december: 41000,
   },
   {
     keyword: "Analytics",
-    september: 35,
-    october: 41,
-    november: 47,
-    december: 52,
+    september: 35000,
+    october: 41000,
+    november: 47000,
+    december: 52000,
   },
   {
     keyword: "SEO",
-    september: 41,
-    october: 43,
-    november: 46,
-    december: 48,
+    september: 41000,
+    october: 43000,
+    november: 46000,
+    december: 48000,
   },
   {
     keyword: "Cloud",
-    september: 38,
-    october: 45,
-    november: 50,
-    december: 55,
+    september: 38000,
+    october: 45000,
+    november: 50000,
+    december: 55000,
   },
 ];
 
@@ -96,6 +96,13 @@ export default function TrendAnalysisDashboard() {
   const [topN, setTopN] = useState(10);
   const [analyzingTrends, setAnalyzingTrends] = useState(false);
   const [selectedDirection, setselectedDirection] = useState("Downwards"); // September
+  const [postCounts, setPostCounts] = useState({
+    september: 0,
+    october: 0,
+    november: 0,
+    december: 0,
+    total: 0,
+  });
   const [sortConfig, setSortConfig] = useState<{
     key: "term" | "september" | "december" | "growth";
     direction: "asc" | "desc";
@@ -168,7 +175,7 @@ export default function TrendAnalysisDashboard() {
     setError(null);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/analyze?top_n=${topN}&month=${selectedDirection}`,
+        `http://localhost:8000/api/analyze?num_trends=${topN}&direction=${selectedDirection}`,
         { method: "POST" },
       );
       if (!response.ok) throw new Error("Failed to analyze trends");
@@ -185,7 +192,7 @@ export default function TrendAnalysisDashboard() {
     setError(null);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/trends?top_n=${topN}&month=${selectedDirection}`,
+        `http://localhost:8000/api/trends?num_trends=${topN}&direction=${selectedDirection}`,
       );
       if (!response.ok) throw new Error("Failed to fetch trends");
       const data: TrendsData = await response.json();
@@ -199,6 +206,13 @@ export default function TrendAnalysisDashboard() {
       }));
       setKeywordData(apiData);
       setDataSource("api");
+      
+      // Fetch post counts
+      const countsResponse = await fetch("http://localhost:8000/api/post-counts");
+      if (countsResponse.ok) {
+        const counts = await countsResponse.json();
+        setPostCounts(counts);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -299,41 +313,47 @@ export default function TrendAnalysisDashboard() {
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Total {getMonthName(selectedDirection)} Volume
-                </CardTitle>
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {totalSeptember.toLocaleString()}
+          <Card className="border-border/50 shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-lg">Post Volume Summary</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div>
+                  <span className="text-sm text-muted-foreground">Total Posts:</span>
+                  <div className="text-2xl font-bold">
+                    {postCounts.total.toLocaleString()}
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Across all keywords
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Total Other Month Volume
-                </CardTitle>
-                <BarChart3 className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {totalDecember.toLocaleString()}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t">
+                  <div>
+                    <p className="text-xs text-muted-foreground">September</p>
+                    <p className="text-lg font-semibold">
+                      {postCounts.september.toLocaleString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">October</p>
+                    <p className="text-lg font-semibold">
+                      {postCounts.october.toLocaleString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">November</p>
+                    <p className="text-lg font-semibold">
+                      {postCounts.november.toLocaleString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">December</p>
+                    <p className="text-lg font-semibold">
+                      {postCounts.december.toLocaleString()}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Across all keywords
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="border-border/50 shadow-sm md:col-span-2">
@@ -363,7 +383,7 @@ export default function TrendAnalysisDashboard() {
                             onClick={() => handleSort("september")}
                             className="flex items-center gap-2 hover:text-primary"
                           >
-                            Value 1 (Sep)
+                            Value 1
                             {sortConfig?.key === "september" && (
                               <span>
                                 {sortConfig.direction === "asc" ? "↑" : "↓"}
@@ -376,7 +396,7 @@ export default function TrendAnalysisDashboard() {
                             onClick={() => handleSort("december")}
                             className="flex items-center gap-2 hover:text-primary"
                           >
-                            Value 2 (Dec)
+                            Value 2
                             {sortConfig?.key === "december" && (
                               <span>
                                 {sortConfig.direction === "asc" ? "↑" : "↓"}
