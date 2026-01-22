@@ -30,22 +30,59 @@ import Loading from "./loading";
 interface Trend {
   term: string;
   sep_score: number;
+  oct_score: number;
+  nov_score: number;
   dec_score: number;
   diff: number;
 }
 
 interface TrendsData {
-  september_high: Trend[];
-  december_high: Trend[];
+  trends: Trend[];
 }
 
 const staticKeywordData = [
-  { keyword: "AI Tools", september: 45000, december: 67000 },
-  { keyword: "Web Design", september: 32000, december: 38000 },
-  { keyword: "Marketing", september: 28000, december: 41000 },
-  { keyword: "Analytics", september: 35000, december: 52000 },
-  { keyword: "SEO", september: 41000, december: 48000 },
-  { keyword: "Cloud", september: 38000, december: 55000 },
+  {
+    keyword: "AI Tools",
+    september: 45000,
+    october: 52000,
+    november: 61000,
+    december: 67000,
+  },
+  {
+    keyword: "Web Design",
+    september: 32000,
+    october: 34000,
+    november: 36000,
+    december: 38000,
+  },
+  {
+    keyword: "Marketing",
+    september: 28000,
+    october: 33000,
+    november: 37000,
+    december: 41000,
+  },
+  {
+    keyword: "Analytics",
+    september: 35000,
+    october: 41000,
+    november: 47000,
+    december: 52000,
+  },
+  {
+    keyword: "SEO",
+    september: 41000,
+    october: 43000,
+    november: 46000,
+    december: 48000,
+  },
+  {
+    keyword: "Cloud",
+    september: 38000,
+    october: 45000,
+    november: 50000,
+    december: 55000,
+  },
 ];
 
 export default function TrendAnalysisDashboard() {
@@ -75,21 +112,7 @@ export default function TrendAnalysisDashboard() {
         { method: "POST" },
       );
       if (!response.ok) throw new Error("Failed to analyze trends");
-      const data: TrendsData = await response.json();
-      const apiData = [
-        ...data.september_high.map((t) => ({
-          keyword: t.term,
-          september: t.sep_score * 10000,
-          december: t.dec_score * 10000,
-        })),
-        ...data.december_high.map((t) => ({
-          keyword: t.term,
-          september: t.sep_score * 10000,
-          december: t.dec_score * 10000,
-        })),
-      ].slice(0, topN * 2);
-      setKeywordData(apiData);
-      setDataSource("api");
+      // Analysis completed successfully, no data display needed
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -106,18 +129,14 @@ export default function TrendAnalysisDashboard() {
       );
       if (!response.ok) throw new Error("Failed to fetch trends");
       const data: TrendsData = await response.json();
-      const apiData = [
-        ...data.september_high.map((t) => ({
-          keyword: t.term,
-          september: t.sep_score * 10000,
-          december: t.dec_score * 10000,
-        })),
-        ...data.december_high.map((t) => ({
-          keyword: t.term,
-          september: t.sep_score * 10000,
-          december: t.dec_score * 10000,
-        })),
-      ].slice(0, topN * 2);
+      // Use september_high if month is 9, otherwise use december_high
+      const apiData = data.trends.map((t) => ({
+        keyword: t.term,
+        september: t.sep_score * 10000,
+        october: t.oct_score * 10000,
+        november: t.nov_score * 10000,
+        december: t.dec_score * 10000,
+      }));
       setKeywordData(apiData);
       setDataSource("api");
     } catch (err) {
@@ -280,7 +299,7 @@ export default function TrendAnalysisDashboard() {
                   </CardTitle>
                   <CardDescription>
                     Search volume trends across key terms (
-                    {getMonthName(selectedMonth)} 2024)
+                    {getMonthName(selectedMonth)} 2025)
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
@@ -321,6 +340,18 @@ export default function TrendAnalysisDashboard() {
                       fill="#3b82f6"
                       radius={[8, 8, 0, 0]}
                       name="September"
+                    />
+                    <Bar
+                      dataKey="october"
+                      fill="#f59e0b"
+                      radius={[8, 8, 0, 0]}
+                      name="October"
+                    />
+                    <Bar
+                      dataKey="november"
+                      fill="#ec4899"
+                      radius={[8, 8, 0, 0]}
+                      name="November"
                     />
                     <Bar
                       dataKey="december"

@@ -263,12 +263,22 @@ def analyze_trends(
 
     # Score all month data using the same identifier
     print("Scoring all month data...")
-    sep_scores_array = identifier.score(month1_docs)
-    dec_scores_array = identifier.score(month2_docs)
+    sep_scores_array = identifier.score(sep_docs)
+    oct_scores_array = identifier.score(oct_docs)
+    nov_scores_array = identifier.score(nov_docs)
+    dec_scores_array = identifier.score(dec_docs)
 
     # Convert arrays to dictionaries for easy lookup by term
     sep_scores = {
         name: sep_scores_array[i]
+        for i, name in enumerate(identifier.feature_names)
+    }
+    oct_scores = {
+        name: oct_scores_array[i]
+        for i, name in enumerate(identifier.feature_names)
+    }
+    nov_scores = {
+        name: nov_scores_array[i]
         for i, name in enumerate(identifier.feature_names)
     }
     dec_scores = {
@@ -284,10 +294,10 @@ def analyze_trends(
                 f"{sep_scores.get(t[0], 0):.4f}" for t in sep_trends
             ],
             "Oct_Score": [
-                f"{sep_scores.get(t[0], 0):.4f}" for t in sep_trends
+                f"{oct_scores.get(t[0], 0):.4f}" for t in sep_trends
             ],
             "Nov_Score": [
-                f"{sep_scores.get(t[0], 0):.4f}" for t in sep_trends
+                f"{nov_scores.get(t[0], 0):.4f}" for t in sep_trends
             ],
             "Dec_Score": [
                 f"{dec_scores.get(t[0], 0):.4f}" for t in sep_trends
@@ -304,10 +314,10 @@ def analyze_trends(
                 f"{sep_scores.get(t[0], 0):.4f}" for t in dec_trends
             ],
             "Oct_Score": [
-                f"{sep_scores.get(t[0], 0):.4f}" for t in dec_trends
+                f"{oct_scores.get(t[0], 0):.4f}" for t in dec_trends
             ],
             "Nov_Score": [
-                f"{sep_scores.get(t[0], 0):.4f}" for t in dec_trends
+                f"{nov_scores.get(t[0], 0):.4f}" for t in dec_trends
             ],
             "Dec_Score": [
                 f"{dec_scores.get(t[0], 0):.4f}" for t in dec_trends
