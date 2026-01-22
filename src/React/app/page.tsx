@@ -240,7 +240,7 @@ export default function TrendAnalysisDashboard() {
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
@@ -271,23 +271,6 @@ export default function TrendAnalysisDashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   Across all keywords
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border/50 shadow-sm bg-primary/5">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Growth Rate
-                </CardTitle>
-                <TrendingUp className="h-4 w-4 text-primary" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-primary">
-                  +{growthRate}%
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {getMonthName(selectedMonth)}
                 </p>
               </CardContent>
             </Card>
