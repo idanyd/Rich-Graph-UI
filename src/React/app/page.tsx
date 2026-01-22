@@ -95,7 +95,11 @@ export default function TrendAnalysisDashboard() {
   const [dataSource, setDataSource] = useState<"static" | "api">("static");
   const [topN, setTopN] = useState(10);
   const [analyzingTrends, setAnalyzingTrends] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState(9); // September
+  const [selectedDirection, setselectedDirection] = useState("Downwards"); // September
+  const [sortConfig, setSortConfig] = useState<{
+    key: "term" | "september" | "december" | "growth";
+    direction: "asc" | "desc";
+  } | null>(null);
 
   const months = [
     { value: 9, label: "Downwards" },
@@ -106,12 +110,65 @@ export default function TrendAnalysisDashboard() {
     return months.find((m) => m.value === month)?.label || "Unknown";
   };
 
+  const handleSort = (key: "term" | "september" | "december" | "growth") => {
+    setSortConfig((prevConfig) => ({
+      key,
+      direction:
+        prevConfig?.key === key && prevConfig.direction === "asc"
+          ? "desc"
+          : "asc",
+    }));
+  };
+
+  const getSortedData = () => {
+    const dataWithGrowth = keywordData.map((item) => ({
+      ...item,
+      growth:
+        item.september > 0
+          ? ((item.december - item.september) / item.september) * 100
+          : 0,
+    }));
+
+    if (!sortConfig) return dataWithGrowth;
+
+    const sorted = [...dataWithGrowth].sort((a, b) => {
+      let aValue: number | string = 0;
+      let bValue: number | string = 0;
+
+      if (sortConfig.key === "term") {
+        aValue = a.keyword;
+        bValue = b.keyword;
+      } else if (sortConfig.key === "september") {
+        aValue = a.september;
+        bValue = b.september;
+      } else if (sortConfig.key === "december") {
+        aValue = a.december;
+        bValue = b.december;
+      } else if (sortConfig.key === "growth") {
+        aValue = a.growth;
+        bValue = b.growth;
+      }
+
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortConfig.direction === "asc"
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+
+      return sortConfig.direction === "asc"
+        ? (aValue as number) - (bValue as number)
+        : (bValue as number) - (aValue as number);
+    });
+
+    return sorted;
+  };
+
   const analyzeTrends = async () => {
     setAnalyzingTrends(true);
     setError(null);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/analyze?top_n=${topN}&month=${selectedMonth}`,
+        `http://localhost:8000/api/analyze?top_n=${topN}&month=${selectedDirection}`,
         { method: "POST" },
       );
       if (!response.ok) throw new Error("Failed to analyze trends");
@@ -128,7 +185,7 @@ export default function TrendAnalysisDashboard() {
     setError(null);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/trends?top_n=${topN}&month=${selectedMonth}`,
+        `http://localhost:8000/api/trends?top_n=${topN}&month=${selectedDirection}`,
       );
       if (!response.ok) throw new Error("Failed to fetch trends");
       const data: TrendsData = await response.json();
@@ -184,8 +241,10 @@ export default function TrendAnalysisDashboard() {
                 </label>
                 <select
                   id="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                  value={selectedDirection}
+                  onChange={(e) =>
+                    setselectedDirection(parseInt(e.target.value))
+                  }
                   className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 >
                   {months.map((m) => (
@@ -197,13 +256,13 @@ export default function TrendAnalysisDashboard() {
               </div>
               <div className="flex items-center gap-2">
                 <label htmlFor="topN" className="text-sm font-medium">
-                  Top N:
+                  Number of Trends:
                 </label>
                 <input
                   id="topN"
                   type="number"
                   min="1"
-                  max="100"
+                  max={keywordData.length}
                   value={topN}
                   onChange={(e) =>
                     setTopN(Math.max(1, parseInt(e.target.value) || 10))
@@ -244,7 +303,7 @@ export default function TrendAnalysisDashboard() {
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Total {getMonthName(selectedMonth)} Volume
+                  Total {getMonthName(selectedDirection)} Volume
                 </CardTitle>
                 <Calendar className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
@@ -276,6 +335,104 @@ export default function TrendAnalysisDashboard() {
             </Card>
           </div>
 
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="border-border/50 shadow-sm md:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-lg">Trends</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="px-4 py-3 text-left font-semibold">
+                          <button
+                            onClick={() => handleSort("term")}
+                            className="flex items-center gap-2 hover:text-primary"
+                          >
+                            Term
+                            {sortConfig?.key === "term" && (
+                              <span>
+                                {sortConfig.direction === "asc" ? "↑" : "↓"}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          <button
+                            onClick={() => handleSort("september")}
+                            className="flex items-center gap-2 hover:text-primary"
+                          >
+                            Value 1 (Sep)
+                            {sortConfig?.key === "september" && (
+                              <span>
+                                {sortConfig.direction === "asc" ? "↑" : "↓"}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          <button
+                            onClick={() => handleSort("december")}
+                            className="flex items-center gap-2 hover:text-primary"
+                          >
+                            Value 2 (Dec)
+                            {sortConfig?.key === "december" && (
+                              <span>
+                                {sortConfig.direction === "asc" ? "↑" : "↓"}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          <button
+                            onClick={() => handleSort("growth")}
+                            className="flex items-center gap-2 hover:text-primary"
+                          >
+                            % Change
+                            {sortConfig?.key === "growth" && (
+                              <span>
+                                {sortConfig.direction === "asc" ? "↑" : "↓"}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {getSortedData().map((item) => (
+                        <tr
+                          key={item.keyword}
+                          className="border-b border-border/50 hover:bg-muted/50"
+                        >
+                          <td className="px-4 py-3">{item.keyword}</td>
+                          <td className="px-4 py-3">
+                            {item.september.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-3">
+                            {item.december.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={
+                                item.growth >= 0
+                                  ? "text-green-600 font-semibold"
+                                  : "text-red-600 font-semibold"
+                              }
+                            >
+                              {item.growth >= 0 ? "+" : ""}
+                              {item.growth.toFixed(1)}%
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           <Card className="border-border/50 shadow-sm">
             <CardHeader>
               <div className="flex items-start justify-between">
@@ -285,7 +442,7 @@ export default function TrendAnalysisDashboard() {
                   </CardTitle>
                   <CardDescription>
                     Search volume trends across key terms (
-                    {getMonthName(selectedMonth)} 2025)
+                    {getMonthName(selectedDirection)} 2025)
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
@@ -354,45 +511,6 @@ export default function TrendAnalysisDashboard() {
           </Card>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg">Top Performer</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {keywordData
-                  .map((item) => ({
-                    ...item,
-                    growth:
-                      item.september > 0
-                        ? ((item.december - item.september) / item.september) *
-                          100
-                        : 0,
-                  }))
-                  .sort((a, b) => b.growth - a.growth)
-                  .slice(0, 3)
-                  .map((item) => (
-                    <div
-                      key={item.keyword}
-                      className="flex items-center justify-between"
-                    >
-                      <div className="space-y-0.5">
-                        <p className="text-sm font-medium">{item.keyword}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.september.toLocaleString()} →{" "}
-                          {item.december.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3 text-primary" />
-                        <span className="text-sm font-semibold text-primary">
-                          +{item.growth.toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-              </CardContent>
-            </Card>
-
             <Card className="border-border/50 shadow-sm">
               <CardHeader>
                 <CardTitle className="text-lg">Volume Distribution</CardTitle>
