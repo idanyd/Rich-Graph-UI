@@ -5,17 +5,18 @@ from src.methods import TfidfMethod
 
 
 async def analyze_trends_service(
-    db_path: str = "data.db", top_n: int = 10
+    db_path: str = "data.db", top_n: int = 10, month: int = 9
 ) -> tuple[list, list]:
     """Run trend analysis and save results to database."""
     loop = asyncio.get_event_loop()
 
     # Create a TfidfMethod identifier
-    identifier = TfidfMethod()
+    identifier = TfidfMethod(top_n=top_n)
 
-    # Run analyze_trends in executor
+    # Run analyze_trends in executor - always compare with the other month (9->12 or 12->9)
+    other_month = 12 if month == 9 else 9
     sep_results, dec_results = await loop.run_in_executor(
-        None, analyze_trends, None, db_path, identifier, top_n
+        None, analyze_trends, None, db_path, identifier, month, other_month
     )
 
     if sep_results is None or dec_results is None:
@@ -47,8 +48,9 @@ async def analyze_trends_service(
 async def get_trends_from_db(
     db_path: str = "data.db",
     top_n: int = 10,
+    month: int = 9,
 ) -> tuple[list, list]:
-    """Get trends from the database."""
+    """Get trends from the database for the specified month."""
     loop = asyncio.get_event_loop()
 
     def fetch_from_db():
@@ -56,39 +58,21 @@ async def get_trends_from_db(
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
-        # Get September-high trends
-        cursor.execute(
-            f"""
-            SELECT term, sep_score, dec_score, sep_dec_diff
-            FROM trends
-            WHERE trend_type = ?
-            ORDER BY sep_dec_diff DESC
-            LIMIT ?
-            """,
-            ("september_high", top_n),
-        )
-        sep_trends = [
-            {
-                "term": row["term"],
-                "sep_score": float(row["sep_score"]),
-                "dec_score": float(row["dec_score"]),
-                "diff": float(row["sep_dec_diff"]),
-            }
-            for row in cursor.fetchall()
-        ]
+        # Determine trend type based on selected month
+        trend_type = "september_high" if month == 9 else "december_high"
 
-        # Get December-high trends
+        # Get top n trends for the selected month ordered by absolute difference
         cursor.execute(
-            f"""
+            """
             SELECT term, sep_score, dec_score, sep_dec_diff
             FROM trends
             WHERE trend_type = ?
-            ORDER BY sep_dec_diff DESC
+            ORDER BY ABS(CAST(sep_dec_diff AS FLOAT)) DESC
             LIMIT ?
             """,
-            ("december_high", top_n),
+            (trend_type, top_n),
         )
-        dec_trends = [
+        trends = [
             {
                 "term": row["term"],
                 "sep_score": float(row["sep_score"]),
@@ -99,6 +83,8 @@ async def get_trends_from_db(
         ]
 
         conn.close()
-        return sep_trends, dec_trends
+        # Return the same trends for both september_high and december_high
+        # The frontend will display them appropriately
+        return trends, []
 
     return await loop.run_in_executor(None, fetch_from_db)

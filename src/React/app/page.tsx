@@ -17,7 +17,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { TrendingUp, Search, BarChart3, Calendar, RefreshCw } from "lucide-react";
+import {
+  TrendingUp,
+  Search,
+  BarChart3,
+  Calendar,
+  RefreshCw,
+} from "lucide-react";
 import { Suspense, useState } from "react";
 import Loading from "./loading";
 
@@ -47,43 +53,92 @@ export default function TrendAnalysisDashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<"static" | "api">("static");
+  const [topN, setTopN] = useState(10);
+  const [analyzingTrends, setAnalyzingTrends] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(9); // September
 
-  const fetchTrends = () => {
-    setLoading(true);
-    setError(null);
-    fetch("http://localhost:8000/api/trends")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch trends");
-        return res.json();
-      })
-      .then((data: TrendsData) => {
-        const apiData = [
-          ...data.september_high.map((t) => ({
-            keyword: t.term,
-            september: t.sep_score * 10000,
-            december: t.dec_score * 10000,
-          })),
-          ...data.december_high.map((t) => ({
-            keyword: t.term,
-            september: t.sep_score * 10000,
-            december: t.dec_score * 10000,
-          })),
-        ].slice(0, 10);
-        setKeywordData(apiData);
-        setDataSource("api");
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
-      });
+  const months = [
+    { value: 9, label: "September" },
+    { value: 12, label: "December" },
+  ];
+
+  const getMonthName = (month: number) => {
+    return months.find((m) => m.value === month)?.label || "Unknown";
   };
 
-  const totalSeptember = keywordData.reduce((sum, item) => sum + item.september, 0);
-  const totalDecember = keywordData.reduce((sum, item) => sum + item.december, 0);
-  const growthRate = totalSeptember > 0 
-    ? (((totalDecember - totalSeptember) / totalSeptember) * 100).toFixed(1)
-    : "0";
+  const analyzeTrends = async () => {
+    setAnalyzingTrends(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `http://localhost:8000/api/analyze?top_n=${topN}&month=${selectedMonth}`,
+        { method: "POST" },
+      );
+      if (!response.ok) throw new Error("Failed to analyze trends");
+      const data: TrendsData = await response.json();
+      const apiData = [
+        ...data.september_high.map((t) => ({
+          keyword: t.term,
+          september: t.sep_score * 10000,
+          december: t.dec_score * 10000,
+        })),
+        ...data.december_high.map((t) => ({
+          keyword: t.term,
+          september: t.sep_score * 10000,
+          december: t.dec_score * 10000,
+        })),
+      ].slice(0, topN * 2);
+      setKeywordData(apiData);
+      setDataSource("api");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setAnalyzingTrends(false);
+    }
+  };
+
+  const fetchTrends = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `http://localhost:8000/api/trends?top_n=${topN}&month=${selectedMonth}`,
+      );
+      if (!response.ok) throw new Error("Failed to fetch trends");
+      const data: TrendsData = await response.json();
+      const apiData = [
+        ...data.september_high.map((t) => ({
+          keyword: t.term,
+          september: t.sep_score * 10000,
+          december: t.dec_score * 10000,
+        })),
+        ...data.december_high.map((t) => ({
+          keyword: t.term,
+          september: t.sep_score * 10000,
+          december: t.dec_score * 10000,
+        })),
+      ].slice(0, topN * 2);
+      setKeywordData(apiData);
+      setDataSource("api");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalSeptember = keywordData.reduce(
+    (sum, item) => sum + item.september,
+    0,
+  );
+  const totalDecember = keywordData.reduce(
+    (sum, item) => sum + item.december,
+    0,
+  );
+  const growthRate =
+    totalSeptember > 0
+      ? (((totalDecember - totalSeptember) / totalSeptember) * 100).toFixed(1)
+      : "0";
 
   return (
     <Suspense fallback={<Loading />}>
@@ -100,14 +155,61 @@ export default function TrendAnalysisDashboard() {
                 {dataSource === "api" && " (Live Data)"}
               </p>
             </div>
-            <button
-              onClick={fetchTrends}
-              disabled={loading}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              {loading ? "Fetching..." : "Fetch Live Data"}
-            </button>
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2">
+                <label htmlFor="month" className="text-sm font-medium">
+                  Month:
+                </label>
+                <select
+                  id="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                >
+                  {months.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <label htmlFor="topN" className="text-sm font-medium">
+                  Top N:
+                </label>
+                <input
+                  id="topN"
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={topN}
+                  onChange={(e) =>
+                    setTopN(Math.max(1, parseInt(e.target.value) || 10))
+                  }
+                  className="w-16 rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                />
+              </div>
+              <button
+                onClick={analyzeTrends}
+                disabled={analyzingTrends || loading}
+                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${analyzingTrends ? "animate-spin" : ""}`}
+                />
+                {analyzingTrends ? "Analyzing..." : "Analyze Trends"}
+              </button>
+              <button
+                onClick={fetchTrends}
+                disabled={loading || analyzingTrends}
+                className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-secondary-foreground hover:bg-secondary/90 disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                />
+                {loading ? "Fetching..." : "Get Trends"}
+              </button>
+            </div>
           </div>
 
           {error && (
@@ -119,34 +221,52 @@ export default function TrendAnalysisDashboard() {
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Sept Volume</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Total {getMonthName(selectedMonth)} Volume
+                </CardTitle>
                 <Calendar className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{totalSeptember.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground mt-1">Across all keywords</p>
+                <div className="text-2xl font-bold">
+                  {totalSeptember.toLocaleString()}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Across all keywords
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Dec Volume</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Total Other Month Volume
+                </CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{totalDecember.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground mt-1">Across all keywords</p>
+                <div className="text-2xl font-bold">
+                  {totalDecember.toLocaleString()}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Across all keywords
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border-border/50 shadow-sm bg-primary/5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Growth Rate</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Growth Rate
+                </CardTitle>
                 <TrendingUp className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-primary">+{growthRate}%</div>
-                <p className="text-xs text-muted-foreground mt-1">September to December</p>
+                <div className="text-2xl font-bold text-primary">
+                  +{growthRate}%
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {getMonthName(selectedMonth)}
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -155,22 +275,34 @@ export default function TrendAnalysisDashboard() {
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <CardTitle className="text-2xl">Keyword Volume Comparison</CardTitle>
+                  <CardTitle className="text-2xl">
+                    Keyword Volume Comparison
+                  </CardTitle>
                   <CardDescription>
-                    Search volume trends across key terms (September vs December 2024)
+                    Search volume trends across key terms (
+                    {getMonthName(selectedMonth)} 2024)
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5">
                   <Search className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">{keywordData.length} Keywords</span>
+                  <span className="text-sm font-medium">
+                    {keywordData.length} Keywords
+                  </span>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               <div className="h-[500px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={keywordData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" opacity={0.3} />
+                  <BarChart
+                    data={keywordData}
+                    margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#e5e7eb"
+                      opacity={0.3}
+                    />
                     <XAxis
                       dataKey="keyword"
                       angle={-45}
@@ -184,8 +316,18 @@ export default function TrendAnalysisDashboard() {
                     />
                     <Tooltip />
                     <Legend wrapperStyle={{ paddingTop: "20px" }} />
-                    <Bar dataKey="september" fill="#3b82f6" radius={[8, 8, 0, 0]} name="September" />
-                    <Bar dataKey="december" fill="#22c55e" radius={[8, 8, 0, 0]} name="December" />
+                    <Bar
+                      dataKey="september"
+                      fill="#3b82f6"
+                      radius={[8, 8, 0, 0]}
+                      name="September"
+                    />
+                    <Bar
+                      dataKey="december"
+                      fill="#22c55e"
+                      radius={[8, 8, 0, 0]}
+                      name="December"
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -201,18 +343,24 @@ export default function TrendAnalysisDashboard() {
                 {keywordData
                   .map((item) => ({
                     ...item,
-                    growth: item.september > 0 
-                      ? ((item.december - item.september) / item.september) * 100
-                      : 0,
+                    growth:
+                      item.september > 0
+                        ? ((item.december - item.september) / item.september) *
+                          100
+                        : 0,
                   }))
                   .sort((a, b) => b.growth - a.growth)
                   .slice(0, 3)
                   .map((item) => (
-                    <div key={item.keyword} className="flex items-center justify-between">
+                    <div
+                      key={item.keyword}
+                      className="flex items-center justify-between"
+                    >
                       <div className="space-y-0.5">
                         <p className="text-sm font-medium">{item.keyword}</p>
                         <p className="text-xs text-muted-foreground">
-                          {item.september.toLocaleString()} → {item.december.toLocaleString()}
+                          {item.september.toLocaleString()} →{" "}
+                          {item.december.toLocaleString()}
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
@@ -232,14 +380,17 @@ export default function TrendAnalysisDashboard() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {keywordData.map((item) => {
-                  const percentage = totalDecember > 0
-                    ? ((item.december / totalDecember) * 100).toFixed(1)
-                    : "0";
+                  const percentage =
+                    totalDecember > 0
+                      ? ((item.december / totalDecember) * 100).toFixed(1)
+                      : "0";
                   return (
                     <div key={item.keyword} className="space-y-1.5">
                       <div className="flex items-center justify-between text-sm">
                         <span className="font-medium">{item.keyword}</span>
-                        <span className="text-muted-foreground">{percentage}%</span>
+                        <span className="text-muted-foreground">
+                          {percentage}%
+                        </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div
