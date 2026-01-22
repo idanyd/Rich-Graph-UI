@@ -7,18 +7,18 @@ router = APIRouter()
 
 
 @router.post("/analyze", response_model=TrendsResponse)
-async def analyze(top_n: int = 10, month: int = 9):
+async def analyze(num_trends: int = 10, direction: str = "Downwards"):
     """Analyze trends and save results to database."""
     trends = await analyze_trends_service(
-        db_path=DB_PATH, top_n=top_n, month=month
+        db_path=DB_PATH, num_trends=num_trends, direction=direction
     )
     return TrendsResponse(trends=trends)
 
 
 @router.get("/trends", response_model=TrendsResponse)
-async def get_trends(top_n: int = 10, month: int = 9):
+async def get_trends(num_trends: int = 10, direction: str = "Downwards"):
     """Get trends from the database."""
     trends = await get_trends_from_db(
-        db_path=DB_PATH, top_n=top_n, month=month
+        db_path=DB_PATH, num_trends=num_trends, direction=direction
     )
     return TrendsResponse(trends=trends)

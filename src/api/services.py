@@ -6,7 +6,7 @@ from src.methods import TfidfMethod
 
 
 async def analyze_trends_service(
-    db_path: str, top_n: int = 10, month: int = 9
+    db_path: str, num_trends: int = 10, direction: str = "Downwards"
 ) -> list[dict]:
     """Run trend analysis and save results to database."""
     loop = asyncio.get_event_loop()
@@ -15,7 +15,8 @@ async def analyze_trends_service(
     identifier = TfidfMethod()
 
     # Run analyze_trends in executor - always compare with the other month (9->12 or 12->9)
-    other_month = 12 if month == 9 else 9
+    month, other_month = (9, 12) if direction == "Downwards" else (12, 9)
+
     month_1_results, month_2_results = await loop.run_in_executor(
         None,
         analyze_trends,
@@ -24,7 +25,7 @@ async def analyze_trends_service(
         identifier,
         month,
         other_month,
-        top_n,
+        num_trends,
     )
 
     if month_1_results is None or month_2_results is None:
@@ -50,8 +51,8 @@ async def analyze_trends_service(
 
 async def get_trends_from_db(
     db_path: str,
-    top_n: int = 10,
-    month: int = 9,
+    num_trends: int = 10,
+    direction: str = "Downwards",
 ) -> list[dict]:
     """Get trends from the database for the specified month."""
     loop = asyncio.get_event_loop()
@@ -61,10 +62,10 @@ async def get_trends_from_db(
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
-        # Determine trend type based on selected month
-        trend_type = "downwards" if month == 9 else "upwards"
+        # Determine trend type based on selected direction
+        trend_type = "direction".lower()
 
-        # Get top n trends for the selected month ordered by absolute difference
+        # Get num_trends trends for the selected month ordered by absolute difference
         cursor.execute(
             """
             SELECT term, sep_score, oct_score, nov_score, dec_score, sep_dec_diff
@@ -73,7 +74,7 @@ async def get_trends_from_db(
             ORDER BY ABS(CAST(sep_dec_diff AS FLOAT)) DESC
             LIMIT ?
             """,
-            (trend_type, top_n),
+            (trend_type, num_trends),
         )
         trends = [
             {
